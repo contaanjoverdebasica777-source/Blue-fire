@@ -300,6 +300,10 @@ addEventListener('click',e=>{if(arrastou){arrastou=0;e.stopPropagation();e.preve
   g('mn').insertAdjacentHTML('beforeend','<span style="position:absolute;left:8.3%;top:1.7%;width:12.5%;height:3.8%;display:flex;align-items:center;overflow:hidden;white-space:nowrap;background:#0a1b35;color:#fff;font:italic 800 min(1.7vw,3vh) system-ui;pointer-events:none">'+window.dc.nome+'</span>');
   const av=g('mnav');if(av&&window.dc.foto)av.src=window.dc.foto;
   const id=session.user.id,MARCA='nuvem_'+id;
+  // ranking do BR: manda o resultado para o servidor e devolve patente e pontos
+  window.registraBR=async venceu=>{try{
+   const r=await sb.rpc('registrar_partida',{p_nome:usuario,p_venceu:!!venceu});if(r.error)return null;
+   const q=await sb.from('ranking_patentes').select('pontos,patente').eq('user_id',id).maybeSingle();return q.data||null}catch(e){return null}};
   const local=()=>{const o={};Object.keys(localStorage).filter(k=>k.startsWith('bluefire_')).sort().forEach(k=>o[k]=localStorage.getItem(k));return o};
   const txt=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
   const envia=async()=>{const d=local(),t=txt(d);if(t===localStorage.getItem(MARCA))return;

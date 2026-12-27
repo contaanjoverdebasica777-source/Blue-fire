@@ -2448,8 +2448,9 @@ window.fimBR=venceu=>{if(brAcabou)return;brAcabou=true;atirando=false;window.pau
  const lugar=venceu?1:bots.filter(b=>b.morto<=0).length+1;
  const elim=abates,premio=window.premio?window.premio(venceu,elim,'BR'):'';
  const mostraFim=()=>{telaFim.style.cssText='position:fixed;inset:0;z-index:123;background:#02061aee;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#fff;font:800 18px system-ui';
-  telaFim.innerHTML='<div style="font:italic 900 34px system-ui;color:'+(venceu?'#ffd75a':'#ff7777')+'">'+(venceu?'VICTORY':'DEFEAT')+'</div><div>RESULTADOS · BR</div><div>Posição #'+lugar+' de 30</div><div>Eliminações: '+elim+'</div><div>'+premio+'</div><div style="color:#8fd4ff">Pontos de patente: em breve</div><button style="position:static;width:auto;height:auto;border-radius:10px;padding:10px 30px">CONTINUAR</button>';
-  telaFim.hidden=false;telaFim.querySelector('button').onclick=saiIlha};
+  telaFim.innerHTML='<div style="font:italic 900 34px system-ui;color:'+(venceu?'#ffd75a':'#ff7777')+'">'+(venceu?'VICTORY':'DEFEAT')+'</div><div>RESULTADOS · BR</div><div>Posição #'+lugar+' de 30</div><div>Eliminações: '+elim+'</div><div>'+premio+'</div><div id="ptn" style="color:#8fd4ff">Patente: carregando...</div><button style="position:static;width:auto;height:auto;border-radius:10px;padding:10px 30px">CONTINUAR</button>';
+  telaFim.hidden=false;telaFim.querySelector('button').onclick=saiIlha;
+  (window.registraBR?window.registraBR(venceu):Promise.resolve(null)).then(r=>{const e=telaFim.querySelector('#ptn');if(e)e.textContent=r?'Patente: '+r.patente+' · '+r.pontos+' pts ('+(venceu?'+25':'−15')+')':'Entre com o Discord para ganhar patente'})};
  if(venceu)comemora(mostraFim);else mostraFim()};
 // ===== LOBBY, AVIÃO E SALTO =====
 let tPerto=0,tLobby=0,aviao=null,voo=null,ondas=[];
