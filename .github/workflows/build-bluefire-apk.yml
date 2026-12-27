@@ -2,6 +2,11 @@ name: Build Blue Fire Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-wrapper/**'
+      - '.github/workflows/build-bluefire-apk.yml'
   push:
     branches: [main]
     paths:
@@ -9,7 +14,7 @@ on:
       - '.github/workflows/build-bluefire-apk.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
