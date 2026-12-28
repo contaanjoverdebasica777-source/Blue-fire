@@ -1906,7 +1906,6 @@ function monta(){$('ed').querySelectorAll('.px').forEach(e=>e.remove());sel=null
    p().x=lim(de.px+(e.clientX-de.x)/innerWidth,-cx/innerWidth,1-cx/innerWidth);p().y=lim(de.py+(e.clientY-de.y)/innerHeight,-cy/innerHeight,1-cy/innerHeight);desenha()};
   d.onpointerup=d.onpointercancel=()=>de=null;
   desenha();$('ed').append(d)}}
-$('cfgh').onclick=()=>{$('cfg').hidden=true;$('ed').hidden=false;document.body.classList.add('edhud');for(const[i]of HUD){const el=$(i);escondidos.set(el,el.hidden);el.hidden=false;el.classList.add('nohud')}monta()};
 $('edt').oninput=()=>{if(sel){sel.p().s=$('edt').value/100;sel.desenha()}};
 $('edr').onclick=()=>{cfg.hud={};poeTudo();monta()};
 $('edok').onclick=()=>{fechaEd();salva();$('ed').hidden=true;$('cfg').hidden=false};
