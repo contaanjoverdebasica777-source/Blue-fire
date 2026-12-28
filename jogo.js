@@ -676,6 +676,50 @@ function enxuga(lista){const nomes=['position','normal','uv','skinIndex','skinWe
  return[...lotes].map(([mat,l])=>{const g=new T.BufferGeometry();
   nomes.forEach((n,j)=>g.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(l.d[j],4):new T.Float32BufferAttribute(l.d[j],n==='uv'?2:n==='skinWeight'?4:3)));
   g.setIndex(l.i);return malhaR(g,mat)})}
+// ===== ROUPA OPERADOR AZUL SUPREMO =====
+function azul(cat){const L=[],pano=c=>new T.MeshPhongMaterial({color:c,shininess:14,specular:0x1c2a48,side:T.DoubleSide}),preto=pano('#10121a'),colete=pano('#1a1e29'),az=mt('#1267ff',0x0a3cc0),luz=mt('#35e0ff',0x1a8fb0),cinza=mt('#4a5266');
+ const tubo=(p,m,d=.03)=>L.push(tuboR(p,m,RIG.lat,d));
+ // peça rígida (caixa) presa a um osso
+ const cx=(p,w,h,d,m,osso,giro=0)=>{const g=new T.BoxGeometry(w*RIG.u,h*RIG.u,d*RIG.u);g.rotateZ(giro);g.applyMatrix4(new T.Matrix4().makeBasis(RIG.lat,RIG.up,RIG.fr).setPosition(p));L.push(presaR(g,m,osso))};
+ const risca=(A,B,w,osso,m=az,esp=1)=>{const d=B.clone().sub(A),len=d.length(),y=d.normalize(),x=y.clone().cross(RIG.fr).normalize(),z=x.clone().cross(y),g=new T.BoxGeometry(w*RIG.u,len,esp*RIG.u);g.applyMatrix4(new T.Matrix4().makeBasis(x,y,z).setPosition(A.clone().add(B).multiplyScalar(.5)));L.push(presaR(g,m,osso))};
+ const frente=(p,z)=>p.clone().addScaledVector(RIG.fr,z*RIG.u);
+ if(cat==='moletom'){
+  // capuz caído nas costas
+  tubo([[PT('Spine2',0,6,-13),13,6,'Spine2'],[PT('Neck',0,-4,-13),15,8,'Spine2'],[PT('Neck',0,3,-9),11,7,'Neck']],preto,.1);
+  tubo([[PT('Hips',0,-10,1),22,17,'Hips'],[PT('Hips',0,6,1),21,16,'Hips'],[PT('Spine1',0,0,1),20,15.5,'Spine1'],[PT('Spine2',0,5),21.5,15.5,'Spine2'],[PT('Neck',0,-9,-1),20,13,'Spine2'],[PT('Neck',0,-2,-1),12,11,'Spine2'],[PT('Neck',0,4,-1),9.5,9.5,'Neck']],preto);
+  tubo([[PT('Neck',0,-6,-2),14,13,'Spine2'],[PT('Neck',0,0,-2),12,12,'Neck'],[PT('Neck',0,4,-1),10,10,'Neck']],colete,.08); // gola
+  for(const s of['Left','Right']){const q=s==='Left'?1:-1,A=PT(s+'Arm'),B=PT(s+'ForeArm'),H=PT(s+'Hand'),a=s+'Arm',f=s+'ForeArm';
+   tubo([[PT(s+'Shoulder',q*2,-3),7,9,'Spine2'],[PT(a,0,-1),8.8,9.2,s+'Shoulder'],[A.clone().lerp(B,.4),8,8,a],[B,7.8,7.6,f],[B.clone().lerp(H,.65),8,7.8,f],[B.clone().lerp(H,.93),4.8,4.4,f]],preto);
+   // frisos em raio pela manga e punho com presilha
+   risca(frente(A.clone().lerp(B,.15),9.4),frente(A.clone().lerp(B,.55),8.6),2.2,a);risca(frente(A.clone().lerp(B,.55),8.6),frente(B,8.2),1.6,a);
+   risca(frente(B,8.2),frente(B.clone().lerp(H,.45),8.6),1.6,f);risca(frente(B.clone().lerp(H,.45),8.6),frente(B.clone().lerp(H,.82),6.6),2.2,f);
+   tubo([[B.clone().lerp(H,.78),7,6.6,f],[B.clone().lerp(H,.9),6.2,5.8,f]],colete,0);
+   // alças do colete com fivelas, friso do bolso
+   risca(PT('Spine2',q*10,13,15.5),PT('Spine1',q*11,2,18),3.6,'Spine2',colete,1.6);
+   for(const y of[9,3])cx(PT('Spine2',q*10.3,y,17.8),5,2.2,1.4,cinza,'Spine2');
+   risca(PT('Spine1',q*10,-4,17.5),PT('Hips',q*13,7,18),1.3,'Spine1');
+   tubo([[B.clone().lerp(H,.86),5.4,5,f],[H,5,3.8,s+'Hand']],colete,0); // luva
+   cx(PT('Spine2',q*9,7,15),4,20,2,colete,'Spine2',q*.12);cx(PT('Spine2',q*9,9,16.5),4.6,3,1.5,cinza,'Spine2');
+   cx(PT('Spine2',q*16,4,11),2,15,6,az,'Spine2',-q*.3)}
+  cx(PT('Spine1',0,4,15),27,15,4,colete,'Spine1');
+  for(const x of[-9,0,9]){cx(PT('Spine1',x,0,18),7.5,10,4,preto,'Spine1');cx(PT('Spine1',x,4,20.4),7.5,2.4,1,x?az:cinza,'Spine1')}
+  // coroa no peito
+  cx(PT('Spine2',0,0,16.6),9,2,1,luz,'Spine2');for(const[x,y,g]of[[-3.4,3,.35],[0,3.8,0],[3.4,3,-.35]])cx(PT('Spine2',x,y,16.6),2,5,1,luz,'Spine2',g);
+  tubo([[PT('Hips',0,4,1),22.5,17.5,'Hips'],[PT('Hips',0,8,1),22,17,'Hips']],cinza,0);
+  L.push(...mascara())}
+ else{tubo([[PT('Hips',0,3),17,12.5,'Hips'],[PT('Hips',0,-4),19,14,'Hips'],[PT('Hips',0,-12),17.5,13,'Hips']],preto,.015);
+  for(const s of['Left','Right']){const q=s==='Left'?1:-1,u_=s+'UpLeg',l=s+'Leg';
+   const t=tuboR([[PT('Hips',q*9,-4),10,12.5,'Hips'],[PT(u_,q*3,-12),11.5,13,u_],[PT(l,q*5,10),14,14,u_],[PT(l,q*5),12,13,u_],[PT(l,q*5,-6),12.5,13.5,l],[PT(s+'Foot',q*5,15),11,12,l],[PT(s+'Foot',q*5,5),9,10,l]],preto,RIG.lat,.045);fechaGancho(t,q);L.push(t);
+   cx(PT(u_,q*16,-18),5,15,12,colete,u_);cx(PT(u_,q*18.8,-13),1,3,12,az,u_);
+   cx(PT(l,q*5,0,14.5),12,12,3,colete,l);
+   // friso em Y na coxa e linha lateral na canela
+   risca(PT(u_,q*14,-6,13),PT(u_,q*9,-24,14),1.8,u_);risca(PT(u_,q*9,-24,14),PT(l,q*1,11,15),1.8,u_);risca(PT(u_,q*9,-24,14),PT(l,q*13,9,13),1.8,u_);
+   risca(PT(l,q*14,2,8),PT(l,q*11,-8,13),1.5,l);risca(PT(l,q*11,-8,13),PT(s+'Foot',q*12,17,9),1.5,l);
+   // correia na coxa, tampa do bolso cargo e barra com fivela
+   tubo([[PT(u_,q*3,-15),12.4,14,u_],[PT(u_,q*3,-19),12.6,14.2,u_]],colete,0);cx(PT(u_,q*4,-17,14.6),5,4,1.4,cinza,u_);
+   cx(PT(u_,q*17,-11),6,3.5,13,preto,u_);cx(PT(u_,q*20,-18),1,11,2.5,colete,u_);
+   tubo([[PT(s+'Foot',q*5,9),10.2,11.2,l],[PT(s+'Foot',q*5,5),10,11,l]],colete,0);cx(PT(s+'Foot',q*5,7,11.5),5,3,1.2,az,l)}}
+ return L}
 function roupaCheia(cat,it){return enxuga(it[0]==='azul'?azul(cat):cat==='moletom'?parteCima(it[0]):parteBaixo(it[0]))}
 // caixa (lado, cima, frente) dos vértices do corpo que pertencem a um osso
 function caixa(re,minY=-1e9){const Y=RIG.up,Z=RIG.fr,X=new T.Vector3().crossVectors(Y,Z),b=new T.Box3(),v=new T.Vector3();
@@ -2015,7 +2059,7 @@ function abreSkins(a){const s=SKINS[a.nome]&&carteira.tem.includes(SKINS[a.nome]
 const carteira=window.carteira={m:0,d:0,tem:[],dia:''};try{Object.assign(carteira,JSON.parse(localStorage.getItem('bluefire_carteira')||'{}'))}catch(e){}
 $('mn').insertAdjacentHTML('beforeend','<span class="sd" id="sdm" style="left:61.8%">0</span><span class="sd" id="sdd" style="left:73.6%">0</span>');
 document.head.insertAdjacentHTML('beforeend','<style>#mn .sd{position:absolute;top:2.7%;width:4.9%;height:3.8%;background:#0a1233;display:flex;align-items:center;padding-left:.3%;box-sizing:border-box;color:#fff;font:italic 800 min(1.7vw,3vh) system-ui;pointer-events:none}@media (orientation:portrait){#mn .sd{font-size:min(1.7vh,3vw)}}</style>');
-const salvaC=()=>{$('sdm').textContent=carteira.m;$('sdd').textContent=carteira.d;try{localStorage.setItem('bluefire_carteira',JSON.stringify(carteira))}catch(e){}};if(!carteira.brinde){carteira.brinde=1;carteira.m+=1000;carteira.d+=1000}salvaC();
+const salvaC=()=>{$('sdm').textContent=carteira.m;$('sdd').textContent=carteira.d;try{localStorage.setItem('bluefire_carteira',JSON.stringify(carteira))}catch(e){}};window.salvaC=salvaC;if(!carteira.brinde){carteira.brinde=1;carteira.m+=1000;carteira.d+=1000}salvaC();
 window.premio=(venci,k)=>{const m=(venci?300:100)+k*50,d=venci?10:2;carteira.m+=m;carteira.d+=d;carteira.jogos=(carteira.jogos||0)+1;carteira.vit=(carteira.vit||0)+(venci?1:0);carteira.kills=(carteira.kills||0)+k;salvaC();return 'Recompensa: ● '+m+' · ◆ '+d};
 const recado=t=>{const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:130;background:#06113a;border:2px solid #5fe3ff;border-radius:10px;padding:10px 16px;color:#fff;font:800 15px system-ui;text-align:center';document.body.append(e);setTimeout(()=>e.remove(),2200)};
 $('mn').querySelector('[aria-label="Recompensas diárias"]').onclick=()=>{const hoje=new Date().toDateString();if(carteira.dia===hoje)return recado('Você já pegou hoje. Volte amanhã!');
@@ -3056,48 +3100,3 @@ ${M} :is(h2,h3){font-style:italic;font-weight:900;text-shadow:0 2px 0 #0009,0 0 
 </style>`);
 const np=document.getElementById('np');
 if(np){const nota='<p><b>Menus de cara nova</b> — Armas, Loja, Perfil, Modos de jogo e as outras janelas agora têm botões no estilo do menu inicial.</p>',t=np.querySelector('h1,h2,h3,h4');t?t.insertAdjacentHTML('afterend',nota):np.insertAdjacentHTML('afterbegin',nota)}}
-
-// ===== ROUPA OPERADOR AZUL SUPREMO =====
-function azul(cat){const L=[],pano=c=>new T.MeshPhongMaterial({color:c,shininess:14,specular:0x1c2a48,side:T.DoubleSide}),preto=pano('#10121a'),colete=pano('#1a1e29'),az=mt('#1267ff',0x0a3cc0),luz=mt('#35e0ff',0x1a8fb0),cinza=mt('#4a5266');
- const tubo=(p,m,d=.03)=>L.push(tuboR(p,m,RIG.lat,d));
- // peça rígida (caixa) presa a um osso
- const cx=(p,w,h,d,m,osso,giro=0)=>{const g=new T.BoxGeometry(w*RIG.u,h*RIG.u,d*RIG.u);g.rotateZ(giro);g.applyMatrix4(new T.Matrix4().makeBasis(RIG.lat,RIG.up,RIG.fr).setPosition(p));L.push(presaR(g,m,osso))};
- const risca=(A,B,w,osso,m=az,esp=1)=>{const d=B.clone().sub(A),len=d.length(),y=d.normalize(),x=y.clone().cross(RIG.fr).normalize(),z=x.clone().cross(y),g=new T.BoxGeometry(w*RIG.u,len,esp*RIG.u);g.applyMatrix4(new T.Matrix4().makeBasis(x,y,z).setPosition(A.clone().add(B).multiplyScalar(.5)));L.push(presaR(g,m,osso))};
- const frente=(p,z)=>p.clone().addScaledVector(RIG.fr,z*RIG.u);
- if(cat==='moletom'){
-  // capuz caído nas costas
-  tubo([[PT('Spine2',0,6,-13),13,6,'Spine2'],[PT('Neck',0,-4,-13),15,8,'Spine2'],[PT('Neck',0,3,-9),11,7,'Neck']],preto,.1);
-  tubo([[PT('Hips',0,-10,1),22,17,'Hips'],[PT('Hips',0,6,1),21,16,'Hips'],[PT('Spine1',0,0,1),20,15.5,'Spine1'],[PT('Spine2',0,5),21.5,15.5,'Spine2'],[PT('Neck',0,-9,-1),20,13,'Spine2'],[PT('Neck',0,-2,-1),12,11,'Spine2'],[PT('Neck',0,4,-1),9.5,9.5,'Neck']],preto);
-  tubo([[PT('Neck',0,-6,-2),14,13,'Spine2'],[PT('Neck',0,0,-2),12,12,'Neck'],[PT('Neck',0,4,-1),10,10,'Neck']],colete,.08); // gola
-  for(const s of['Left','Right']){const q=s==='Left'?1:-1,A=PT(s+'Arm'),B=PT(s+'ForeArm'),H=PT(s+'Hand'),a=s+'Arm',f=s+'ForeArm';
-   tubo([[PT(s+'Shoulder',q*2,-3),7,9,'Spine2'],[PT(a,0,-1),8.8,9.2,s+'Shoulder'],[A.clone().lerp(B,.4),8,8,a],[B,7.8,7.6,f],[B.clone().lerp(H,.65),8,7.8,f],[B.clone().lerp(H,.93),4.8,4.4,f]],preto);
-   // frisos em raio pela manga e punho com presilha
-   risca(frente(A.clone().lerp(B,.15),9.4),frente(A.clone().lerp(B,.55),8.6),2.2,a);risca(frente(A.clone().lerp(B,.55),8.6),frente(B,8.2),1.6,a);
-   risca(frente(B,8.2),frente(B.clone().lerp(H,.45),8.6),1.6,f);risca(frente(B.clone().lerp(H,.45),8.6),frente(B.clone().lerp(H,.82),6.6),2.2,f);
-   tubo([[B.clone().lerp(H,.78),7,6.6,f],[B.clone().lerp(H,.9),6.2,5.8,f]],colete,0);
-   // alças do colete com fivelas, friso do bolso
-   risca(PT('Spine2',q*10,13,15.5),PT('Spine1',q*11,2,18),3.6,'Spine2',colete,1.6);
-   for(const y of[9,3])cx(PT('Spine2',q*10.3,y,17.8),5,2.2,1.4,cinza,'Spine2');
-   risca(PT('Spine1',q*10,-4,17.5),PT('Hips',q*13,7,18),1.3,'Spine1');
-   tubo([[B.clone().lerp(H,.86),5.4,5,f],[H,5,3.8,s+'Hand']],colete,0); // luva
-   cx(PT('Spine2',q*9,7,15),4,20,2,colete,'Spine2',q*.12);cx(PT('Spine2',q*9,9,16.5),4.6,3,1.5,cinza,'Spine2');
-   cx(PT('Spine2',q*16,4,11),2,15,6,az,'Spine2',-q*.3)}
-  cx(PT('Spine1',0,4,15),27,15,4,colete,'Spine1');
-  for(const x of[-9,0,9]){cx(PT('Spine1',x,0,18),7.5,10,4,preto,'Spine1');cx(PT('Spine1',x,4,20.4),7.5,2.4,1,x?az:cinza,'Spine1')}
-  // coroa no peito
-  cx(PT('Spine2',0,0,16.6),9,2,1,luz,'Spine2');for(const[x,y,g]of[[-3.4,3,.35],[0,3.8,0],[3.4,3,-.35]])cx(PT('Spine2',x,y,16.6),2,5,1,luz,'Spine2',g);
-  tubo([[PT('Hips',0,4,1),22.5,17.5,'Hips'],[PT('Hips',0,8,1),22,17,'Hips']],cinza,0);
-  L.push(...mascara())}
- else{tubo([[PT('Hips',0,3),17,12.5,'Hips'],[PT('Hips',0,-4),19,14,'Hips'],[PT('Hips',0,-12),17.5,13,'Hips']],preto,.015);
-  for(const s of['Left','Right']){const q=s==='Left'?1:-1,u_=s+'UpLeg',l=s+'Leg';
-   const t=tuboR([[PT('Hips',q*9,-4),10,12.5,'Hips'],[PT(u_,q*3,-12),11.5,13,u_],[PT(l,q*5,10),14,14,u_],[PT(l,q*5),12,13,u_],[PT(l,q*5,-6),12.5,13.5,l],[PT(s+'Foot',q*5,15),11,12,l],[PT(s+'Foot',q*5,5),9,10,l]],preto,RIG.lat,.045);fechaGancho(t,q);L.push(t);
-   cx(PT(u_,q*16,-18),5,15,12,colete,u_);cx(PT(u_,q*18.8,-13),1,3,12,az,u_);
-   cx(PT(l,q*5,0,14.5),12,12,3,colete,l);
-   // friso em Y na coxa e linha lateral na canela
-   risca(PT(u_,q*14,-6,13),PT(u_,q*9,-24,14),1.8,u_);risca(PT(u_,q*9,-24,14),PT(l,q*1,11,15),1.8,u_);risca(PT(u_,q*9,-24,14),PT(l,q*13,9,13),1.8,u_);
-   risca(PT(l,q*14,2,8),PT(l,q*11,-8,13),1.5,l);risca(PT(l,q*11,-8,13),PT(s+'Foot',q*12,17,9),1.5,l);
-   // correia na coxa, tampa do bolso cargo e barra com fivela
-   tubo([[PT(u_,q*3,-15),12.4,14,u_],[PT(u_,q*3,-19),12.6,14.2,u_]],colete,0);cx(PT(u_,q*4,-17,14.6),5,4,1.4,cinza,u_);
-   cx(PT(u_,q*17,-11),6,3.5,13,preto,u_);cx(PT(u_,q*20,-18),1,11,2.5,colete,u_);
-   tubo([[PT(s+'Foot',q*5,9),10.2,11.2,l],[PT(s+'Foot',q*5,5),10,11,l]],colete,0);cx(PT(s+'Foot',q*5,7,11.5),5,3,1.2,az,l)}}
- return L}
