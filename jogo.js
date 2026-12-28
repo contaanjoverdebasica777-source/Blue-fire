@@ -828,13 +828,17 @@ const aResp=mix.clipAction(new T.AnimationClip('ocioso',9,cVit.tracks.map(t=>{co
  const osso=sufixoOsso(t.name.slice(0,t.name.lastIndexOf('.'))),q=new T.Quaternion().fromArray(base);
  return new T.QuaternionKeyframeTrack(t.name,tResp,tResp.flatMap(x=>q.clone().multiply(new T.Quaternion().setFromEuler(gesto(osso,x))).toArray()))})));
 // animação de inativo do menu inicial (Talking.fbx, no fim do modelos.bin)
+// se o modelos.bin for o antigo (sem a animação do menu), usa a de respiração
+let aMenu=aResp;
+if(window.MODELOS.length>=12293429){
 const cMenu=clip(load(10916967,1376462)).clone();
 cMenu.tracks=cMenu.tracks.filter(t=>{const i=t.name.lastIndexOf('.'),o=bone(sufixoOsso(t.name.slice(0,i))),p=t.name.slice(i);
  if(!o||(p!=='.quaternion'&&!(p==='.position'&&sufixoOsso(o.name)==='Hips')))return false;
  t.name=o.name+p;
  if(p==='.position'){const k=o.position.y/t.values[1];for(let j=0;j<t.values.length;j+=3){t.values[j]=o.position.x;t.values[j+1]*=k;t.values[j+2]=o.position.z}}
  return true});
-const aMenu=mix.clipAction(cMenu);
+aMenu=mix.clipAction(cMenu);
+}
 const aVit=mix.clipAction(cVit);aVit.setLoop(T.LoopOnce);aVit.clampWhenFinished=true;
 let vt=0,vVolta=0;
 function passoVest(dt){solta();vt+=dt;
