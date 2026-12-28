@@ -2997,7 +2997,7 @@ const ajusta=()=>{const d=$('ep'),r=innerHeight>innerWidth,w=r?innerHeight:inner
  const g=d.querySelector('[data-g]');if(g)g.onclick=()=>pegar(pend());
  const v=d.querySelector('[data-v]');if(v)v.onclick=()=>{for(const c of PECAS)equipado[c]=usa?(c==='moletom'?'streek':c==='calca'?'cargo':'nada'):'azul';aplica();tela()};
  const c=d.querySelector('[data-c]');c.onclick=()=>{if(carteira.d<CUSTO){c.textContent='Faltam ◆ '+(CUSTO-carteira.d);return}if(!c.dataset.ok){c.dataset.ok=1;c.textContent='Confirmar ◆ '+CUSTO;return}carteira.d-=CUSTO;P().prem=true;salvaC();tela()}}
-for(const b of $('mn').querySelectorAll('[aria-label="Passe Blue"]'))b.onclick=()=>{$('ep').hidden=false;if(!foto_)retratoAzul();tela()};
+for(const b of $('mn').querySelectorAll('[aria-label="Passe Blue"]'))b.onclick=()=>{$('ep').hidden=false;if(!foto_)foto_=retratoAzul();tela()};
 }
 }catch(e){falhou(e.message)}
 })();
