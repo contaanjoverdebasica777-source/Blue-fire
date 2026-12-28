@@ -2932,7 +2932,8 @@ const premio=(t,n)=>t==='p'&&n===MAX?{i:'👑',n:'Skin Azul Supremo'}:n%5===0?{i
 const livre=(t,n)=>n<=nivel()&&!P().pg.includes(t+n)&&(t==='g'||P().prem);
 const pend=()=>{const l=[];for(let n=1;n<=MAX;n++)for(const t of'gp')if(livre(t,n))l.push([t,n]);return l};
 let foto_='',aba='passe';
-function retratoAzul(giro=-.25){const antes={...equipado};let u='';try{for(const c of PECAS)equipado[c]='azul';aplica();rm.setSize(540,960,false);mix.update(0);hero.rotation.set(0,giro,0);const cam=new T.PerspectiveCamera(35,540/960,.1,10);cam.position.set(0,1.1,3);cam.lookAt(0,.95,0);rm.render(palco,cam);u=rm.domElement.toDataURL()}catch(e){console.error('passe',e)}
+function retratoAzul(giro=-.25){const antes={...equipado};let u='',pr=0;try{pr=rm.getPixelRatio();rm.setPixelRatio(1);for(const c of PECAS)equipado[c]='azul';aplica();rm.setSize(540,960,false);mix.update(0);hero.rotation.set(0,giro,0);const cam=new T.PerspectiveCamera(35,540/960,.1,10);cam.position.set(0,1.1,3);cam.lookAt(0,.95,0);rm.render(palco,cam);u=rm.domElement.toDataURL()}catch(e){console.error('passe',e)}
+  if(pr)rm.setPixelRatio(pr);
   Object.assign(equipado,antes);aplica();hero.rotation.set(0,0,0);return u}
  window.retratoPasse=retratoAzul;
  const svg=(c,v='0 0 48 48')=>'<svg viewBox="'+v+'">'+c+'</svg>';
@@ -2979,7 +2980,7 @@ const ajusta=()=>{const d=$('ep'),r=innerHeight>innerWidth,w=r?innerHeight:inner
   const nav=(a,t,ic,y)=>'<button class="nav" data-a="'+a+'" style="top:'+y+'px"><i>'+ic+'</i>'+t+'</button>';
   let cols='';for(let k=1;k<=MAX;k++)cols+='<div class="col"><b>'+k+'</b>'+cel('g',k)+(k<MAX?cel('p',k):'')+'</div>';
   const fimOk=P().pg.includes('p'+MAX);
-  d.innerHTML='<div class="st"><div class="top">BLUE FIRE</div><div class="saldo"><i>'+I.m(0)+'</i>'+carteira.m+'<i>'+I.d(0)+'</i>'+carteira.d+'</div><button data-x class="x" style="right:8px;top:6px;font-size:18px;width:26px">✕</button>'+
+  d.innerHTML='<div class="st"><div class="top">BLUE FIRE</div><div class="saldo"><i>'+I.m(0)+'</i>'+carteira.m+'<i>'+I.d(0)+'</i>'+carteira.d+'</div><button data-x class="x" style="right:8px;top:6px;bottom:auto;height:26px;font-size:18px;width:26px">✕</button>'+
   nav('passe','PASSE',I.coroa,44)+nav('mis','MISSÕES',I.ok,112)+
   '<div class="emb">'+I.coroa+'</div><h2>PASSE DE ELITE</h2><div class="sub">TEMPORADA 1 • '+dias+' DIAS RESTANTES</div>'+
   (aba==='mis'?'<div class="mis"><p>Abate: +50 XP ('+(carteira.kills||0)+' no total)</p><p>Vitória: +300 XP ('+(carteira.vit||0)+')</p><p>Partida jogada: +100 XP ('+(carteira.jogos||0)+')</p><p>Só conta o que você fizer depois de abrir o passe.</p></div>':
@@ -2997,7 +2998,7 @@ const ajusta=()=>{const d=$('ep'),r=innerHeight>innerWidth,w=r?innerHeight:inner
  const g=d.querySelector('[data-g]');if(g)g.onclick=()=>pegar(pend());
  const v=d.querySelector('[data-v]');if(v)v.onclick=()=>{for(const c of PECAS)equipado[c]=usa?(c==='moletom'?'streek':c==='calca'?'cargo':'nada'):'azul';aplica();tela()};
  const c=d.querySelector('[data-c]');c.onclick=()=>{if(carteira.d<CUSTO){c.textContent='Faltam ◆ '+(CUSTO-carteira.d);return}if(!c.dataset.ok){c.dataset.ok=1;c.textContent='Confirmar ◆ '+CUSTO;return}carteira.d-=CUSTO;P().prem=true;salvaC();tela()}}
-for(const b of $('mn').querySelectorAll('[aria-label="Passe Blue"]'))b.onclick=()=>{$('ep').hidden=false;if(!foto_)foto_=retratoAzul();tela()};
+for(const b of $('mn').querySelectorAll('[aria-label="Passe Blue"]'))b.onclick=()=>{$('ep').hidden=false;tela();if(!foto_)setTimeout(()=>{foto_=retratoAzul();if(!$('ep').hidden)tela()},60)};
 }
 }catch(e){falhou(e.message)}
 })();
