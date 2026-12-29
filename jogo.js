@@ -487,7 +487,7 @@ function grudar(dt){
  const f=1-Math.exp(-GRUDE.forca*dt),lim=GRUDE.max*dt,passo=a=>Math.max(-lim,Math.min(lim,a*f));
  camYaw+=passo(dy);camPitch=Math.max(-.55,Math.min(.45,camPitch+passo(dp)))}
 // ===== LUNETAS DA AWM E DA CARAPINA =====
-var treino=null,lunetaTela=null,lunetaArma='',escondiHeroi=false;
+var modo='treinamento',treino=null,lunetaTela=null,lunetaArma='',escondiHeroi=false;
 const CORES_MIRA={Azul:'#2f9bff',Vermelho:'#ff3b4e',Verde:'#3dff8a',Amarelo:'#ffd23d'};
 var corMira='Azul';try{const c=localStorage.getItem('bluefire_mira');if(CORES_MIRA[c])corMira=c}catch(e){}
 function desenhaLuneta(nome){
@@ -2037,7 +2037,7 @@ window.abrirMenu=()=>{if(!rm){armaVis=gun.visible;fotoMapa();rm=new T.WebGLRende
  noMenu=true;window.noLogin=true;dorso.visible=false;gun.visible=false;flash.visible=false;go(aMenu,.01);palco.add(hero);mostraPalco(false);$('mn').hidden=false;cancelAnimationFrame(anima);anima=requestAnimationFrame(quadroMenu);poeTurma()};
 const sai=()=>{noMenu=false;cancelAnimationFrame(anima);$('mn').hidden=true;mostraPalco(true)};
 // modo escolhido; o Jogar começa esse modo
-let modo='treinamento';
+modo='treinamento';
 const fechaModos=()=>$('mnm').hidden=true;$('mnmx').onclick=fechaModos;
 const escolheModo=m=>{modo=m;const q=m==='4v4';$('mnmt').setAttribute('aria-pressed',!q);$('mn4').setAttribute('aria-pressed',q);
  $('mnmt').querySelector('span').textContent='Treinamento'+(q?'':' ✓');$('mn4').textContent='Contra Squad 4v4'+(q?' ✓':'');
