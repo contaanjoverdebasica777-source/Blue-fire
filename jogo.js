@@ -1745,7 +1745,9 @@ addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});addEventL
 addEventListener('keydown',e=>{const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i>=0)equipar(i)});
 // ===== SONS (gerados no próprio jogo) =====
 let AC=null,saida=null,chiado=null,mudo=false,passoAc=0,ux=0,uz=22,arTempo=0,perna=0;
-function montaSom(ctx){AC=ctx;saida=ctx.createDynamicsCompressor();ganhoFx=ctx.createGain();ganhoFx.gain.value=cfg.efeitos??1;saida.connect(ganhoFx);ganhoFx.connect(ctx.destination);
+const AMOSTRAS={};
+function amostra(n,vol=1,tom=1){const b=AMOSTRAS[n];if(!b)return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=tom;g.gain.value=vol;s.connect(g);g.connect(saida);s.start();return true}
+function montaSom(ctx){AC=ctx;for(const n of['tiro','corpo','cabeca','morte','pulo','queda'])ctx.decodeAudioData(Uint8Array.from(atob(window.SONS[n]),c=>c.charCodeAt(0)).buffer,b=>AMOSTRAS[n]=b);saida=ctx.createDynamicsCompressor();ganhoFx=ctx.createGain();ganhoFx.gain.value=cfg.efeitos??1;saida.connect(ganhoFx);ganhoFx.connect(ctx.destination);
  chiado=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=chiado.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 function liga(){if(!AC){const C_=window.AudioContext||window.webkitAudioContext;if(!C_)return;montaSom(new C_())}if(AC.state==='suspended')AC.resume()}
 for(const ev of['pointerdown','pointerup','keydown','touchend'])addEventListener(ev,liga,true);
@@ -1765,16 +1767,18 @@ function somPasso(tipo,f){if(!pronto_())return;f*=.4;const v=.85+Math.random()*.
   for(let i=0;i<3;i++)ruido('bandpass',900+Math.random()*900,700,.2*f,.02,.02+Math.random()*.08,3)}
  else{ // sola seca no concreto
   ruido('bandpass',1900*v,900,.45*f,.055,0,1.4);ruido('highpass',3500,3000,.14*f,.025);batida(170*v,70,.4*f,.07);ruido('bandpass',1200,800,.1*f,.05,.04,2)}}
-function somPulo(){if(!pronto_())return;const t=superficie();somPasso(t,1.2);ruido('bandpass',350,1500,.22,.25,0,1.2,.08);batida(140,260,.12,.14,0,'triangle')}
-function somQueda(){if(!pronto_())return;const t=superficie();somPasso(t,1.4);somPasso(t,1);batida(120,45,.7,.18)}
+function somPulo(){if(!pronto_())return;if(amostra('pulo',.5))return;const t=superficie();somPasso(t,1.2);ruido('bandpass',350,1500,.22,.25,0,1.2,.08);batida(140,260,.12,.14,0,'triangle')}
+function somQueda(){if(!pronto_())return;if(amostra('queda',.8))return;const t=superficie();somPasso(t,1.4);somPasso(t,1);batida(120,45,.7,.18)}
 function somSlide(dur){if(!pronto_())return;const r=(t,a,b,v,...o)=>ruido(t,a,b,v*.35,...o);
  if(superficie()==='grama'){r('bandpass',2600,1100,.4,dur,0,.6,.05);r('lowpass',600,150,.45,dur,0,.7,.04);for(let i=0;i<14;i++)r('bandpass',800+Math.random()*2500,900,.12,.03,Math.random()*dur*.8,3)}
  else{r('bandpass',2400,700,.45,dur,0,1.1,.04);r('highpass',4500,2500,.12,dur*.85,0,.7,.03);r('lowpass',300,120,.35,dur,0,.7,.04)}}
 // peso = volume e duração; tom = mais agudo ou grave
 function somTiro(peso=1,tom=1){if(!pronto_())return;
+ if(amostra('tiro',.8*peso,tom*(.96+Math.random()*.08)/Math.sqrt(peso)))return;
  ruido('lowpass',7000*tom,500*tom,.9*peso,.16*peso,0,.6,.001);ruido('highpass',2500*tom,1800*tom,.45*peso,.05,0,.7,.001);batida(190*tom,42*tom,.85*peso,.14*peso,0,'triangle');ruido('bandpass',900*tom,300*tom,.16*peso,.35*peso,.04,.8,.02)}
 // bala acertando o inimigo: corpo = batida seca; cabeça = "plim"; eliminação = dois toques
 function somAcerto(cabeca,morreu){if(!pronto_())return;
+ if(amostra(cabeca?'cabeca':'corpo',.9)){if(morreu)amostra('morte',.8);return}
  ruido('bandpass',2600,1500,1,.06,.02,2,.001);batida(520,210,.8,.09,.02,'square');
  if(cabeca){batida(2100,2050,.45,.3,.01);batida(3150,3100,.2,.22,.01)}
  if(morreu){batida(660,660,.4,.1,.09,'triangle');batida(990,990,.45,.22,.18,'triangle')}}
@@ -2989,22 +2993,15 @@ const zonaUni={uT:{value:0}};
 const zonaTxt=document.createElement('div');zonaTxt.hidden=true;
 zonaTxt.style.cssText='position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;padding:4px 12px;border-radius:8px;background:#06113ae6;border:2px solid #2a9bff;color:#fff;font:800 13px system-ui;white-space:nowrap;pointer-events:none';
 document.body.append(zonaTxt);
-function fazZona(){const m=new T.Mesh(new T.CylinderGeometry(1,1,1,128,1,true),new T.ShaderMaterial({uniforms:zonaUni,transparent:true,depthWrite:false,side:T.DoubleSide,
+function fazZona(){const m=new T.Mesh(new T.CylinderGeometry(1,1,1,64,1,true),new T.ShaderMaterial({uniforms:zonaUni,transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:'varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
  fragmentShader:`uniform float uT;varying vec3 p;
- float h(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
- float n(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
-  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
- void main(){if(p.y>105.)discard;vec3 q=vec3(p.x-3000.,p.y,p.z);float raio=0.;
-  float gas=n(q*.09+vec3(0,-uT*.35,uT*.12))*.65+n(q*.23+vec3(uT*.2,-uT*.6,0))*.35;
-  if(p.y<60.){float pisca=floor(uT*9.);vec3 j=q+(vec3(n(q*.45+pisca),n(q*.45+pisca+7.),n(q*.45+pisca+13.))-.5)*5.;
-  float r1=1.-smoothstep(0.,.022,abs(n(j*.14+vec3(h(vec3(pisca))*9.))-.5));
-  float r2=1.-smoothstep(0.,.016,abs(n(j*.33+vec3(h(vec3(pisca+3.))*9.))-.5));
-  raio=max(r1,r2*.7)*smoothstep(.45,.75,n(q*.05+vec3(uT*.9)))*(1.-smoothstep(45.,60.,p.y));}
-  vec3 cor=mix(vec3(.01,.08,.55),vec3(.2,.72,1.),smoothstep(.25,.75,gas))+vec3(.7,.95,1.)*raio*1.4;
-  float topo=1.-smoothstep(45.,128.,p.y);
-  float a=(.12+smoothstep(.25,.75,gas)*.65+exp(-max(p.y,0.)*.35)*.2+raio*.8)*topo;
-  gl_FragColor=vec4(cor,clamp(a,0.,.95));}`}));
+ void main(){if(p.y>105.)discard;float u=p.x-3000.+p.z;
+  float gas=.5+.25*sin(u*.11+p.y*.07-uT*1.3)+.25*sin(u*.047-p.y*.13+uT*.8);
+  float raio=p.y<45.?step(.985,1.-abs(sin(u*.09+sin(p.y*.45+uT*7.)*.9)))*step(.3,sin(uT*9.+u*.03)):0.;
+  vec3 cor=mix(vec3(.01,.08,.55),vec3(.2,.72,1.),gas)+vec3(.7,.95,1.)*raio;
+  float a=(.14+gas*.55+raio*.5)*(1.-smoothstep(45.,105.,p.y));
+  gl_FragColor=vec4(cor,clamp(a,0.,.9));}`}));
  m.frustumCulled=false;m.renderOrder=5;S.add(m);return m}
 function poeZona(){const Z=window.zona;zonaMalha.position.set(Z.x,60,Z.z);zonaMalha.scale.set(Z.r,140,Z.r)}
 // sorteia o próximo círculo, sempre dentro do atual
@@ -3015,16 +3012,16 @@ function desligaZona(){limpaTelaZona();window.zona=null;if(zonaMalha)zonaMalha.v
 const foraZona=(px,pz)=>Math.hypot(px-window.zona.x,pz-window.zona.z)>window.zona.r;
 // raios que caem na parede, faíscas no chão e zumbido elétrico
 let raiosZ=null,faiscasZ=null,somZ=null,tRaio=0,tEstalo=0,tMapa=0,mapaIlha=null,faseVista=-1;
-const EIXO_Y=new T.Vector3(0,1,0),NF=100;
+const EIXO_Y=new T.Vector3(0,1,0),NF=30;
 function fazEfeitosZona(){
  const geo=new T.CylinderGeometry(1,1,1,4,1,true),mat=new T.MeshBasicMaterial({color:0xcdf4ff,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
- raiosZ=Array.from({length:6},()=>{const g=new T.Group();g.visible=false;g.renderOrder=6;for(let i=0;i<14;i++){const m=new T.Mesh(geo,mat);m.renderOrder=6;g.add(m)}S.add(g);return{g,t:0}});
+ raiosZ=Array.from({length:2},()=>{const g=new T.Group();g.visible=false;g.renderOrder=6;for(let i=0;i<6;i++){const m=new T.Mesh(geo,mat);m.renderOrder=6;g.add(m)}S.add(g);return{g,t:0}});
  const gf=new T.BufferGeometry();gf.setAttribute('position',new T.BufferAttribute(new Float32Array(NF*3),3));
  faiscasZ=new T.Points(gf,new T.PointsMaterial({color:0x9fe8ff,size:.26,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));faiscasZ.frustumCulled=false;faiscasZ.renderOrder=6;S.add(faiscasZ)}
 // ponto da parede perto do ângulo em que você está
 const naParede=espalha=>{const Z=window.zona,a=Math.atan2(z-Z.z,x-Z.x)+(Math.random()-.5)*2*Math.min(3.14,espalha/Math.max(1,Z.r)),r=Z.r+(Math.random()-.5)*1.5;return[Z.x+Math.cos(a)*r,Z.z+Math.sin(a)*r]};
 function caiRaio(o,dist){const[px,pz]=naParede(30),alto=14+Math.random()*24;let a=new T.Vector3(px,alto,pz);
- o.g.children.forEach((m,i)=>{const resta=14-i,b=new T.Vector3(px+(Math.random()-.5)*4,alto*(resta-1)/14,pz+(Math.random()-.5)*4),d=b.clone().sub(a),l=d.length(),e=.09+resta*.018;
+ o.g.children.forEach((m,i)=>{const resta=6-i,b=new T.Vector3(px+(Math.random()-.5)*4,alto*(resta-1)/6,pz+(Math.random()-.5)*4),d=b.clone().sub(a),l=d.length(),e=.09+resta*.04;
   m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(EIXO_Y,d.normalize());m.scale.set(e,l,e);a=b});
  o.t=.2;o.g.visible=true;
  const perto_=Math.hypot(px-x,pz-z);
@@ -3038,7 +3035,7 @@ function somZona(vol){if(!AC)return;
 function efeitosZona(dt){const Z=window.zona;if(!raiosZ)fazEfeitosZona();
  const dist=Math.abs(Math.hypot(x-Z.x,z-Z.z)-Z.r),fora=foraZona(x,z);
  for(const o of raiosZ)if(o.g.visible&&(o.t-=dt)<=0)o.g.visible=false;
- if(Z.r>2&&(tRaio-=dt)<=0){tRaio=.08+Math.random()*.25;const o=raiosZ.find(o=>!o.g.visible);if(o)caiRaio(o,dist)}
+ if(Z.r>2&&(tRaio-=dt)<=0){tRaio=.4+Math.random()*.6;const o=raiosZ.find(o=>!o.g.visible);if(o)caiRaio(o,dist)}
  faiscasZ.visible=Z.r>2&&dist<70;
  if(faiscasZ.visible){const p=faiscasZ.geometry.attributes.position;
   for(let n=0;n<NF;n++){let y=p.getY(n)+dt*(2+n%5);
@@ -3071,18 +3068,18 @@ alertaGas.style.cssText='position:fixed;left:50%;bottom:14%;transform:translateX
 alertaGas.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="#ffd21f" d="M13 2 4 14h6l-1 8 10-13h-6z"/></svg><span>VOCÊ ESTÁ NA ZONA!<br><small></small></span><svg viewBox="0 0 24 24" width="38" height="38"><path fill="#6fe8ff" stroke="#000" d="M12 2 21 20l-9-5-9 5z"/></svg>';
 document.body.append(telaGas,alertaGas);
 let pesoGas=0,tArco=0;const corNevoa=new T.Color(),corGas=new T.Color(0x1f55c8),corCeu=new T.Color(0xbcd3e8);
-function desenhaGas(){const w=telaGas.width=Math.ceil(innerWidth/3),h=telaGas.height=Math.ceil(innerHeight/3),c=telaGas.getContext('2d');
+function desenhaGas(){const w=telaGas.width=Math.ceil(innerWidth/4),h=telaGas.height=Math.ceil(innerHeight/4),c=telaGas.getContext('2d');
  const gr=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.hypot(w,h)/2);
  gr.addColorStop(0,'rgba(30,110,255,.14)');gr.addColorStop(.6,'rgba(20,80,230,.3)');gr.addColorStop(1,'rgba(5,25,140,.78)');c.fillStyle=gr;c.fillRect(0,0,w,h);
  // arcos elétricos saindo das bordas
- for(let i=0;i<6;i++){const lado=Math.random()*4|0;let px=lado<2?Math.random()*w:lado===2?0:w,py_=lado>1?Math.random()*h:lado===0?0:h;
+ for(let i=0;i<3;i++){const lado=Math.random()*4|0;let px=lado<2?Math.random()*w:lado===2?0:w,py_=lado>1?Math.random()*h:lado===0?0:h;
   const a=Math.atan2(h/2-py_,w/2-px)+(Math.random()-.5)*1.6;c.lineWidth=.6+Math.random()*1.4;c.beginPath();c.moveTo(px,py_);
   for(let j=0;j<7;j++){px+=Math.cos(a)*h*.035+(Math.random()-.5)*h*.07;py_+=Math.sin(a)*h*.035+(Math.random()-.5)*h*.07;c.lineTo(px,py_)}
   const l=c.lineWidth;c.strokeStyle='#2fa8ff66';c.lineWidth=l*3.5;c.stroke();c.strokeStyle='#d8f6ff';c.lineWidth=l;c.stroke()}}
 function telaZona(dt,fora){const Z=window.zona,alvo=fora&&!brAcabou?1:0;
  pesoGas+=(alvo-pesoGas)*(1-Math.exp(-6*dt));if(!alvo&&pesoGas<.02)pesoGas=0;
  telaGas.style.display=pesoGas?'block':'none';telaGas.style.opacity=pesoGas*(.88+Math.sin(performance.now()/130)*.12);
- if(pesoGas&&(tArco-=dt)<=0){tArco=.14;desenhaGas()}
+ if(pesoGas&&(tArco-=dt)<=0){tArco=.4;desenhaGas()}
  const f=S.fog;if(f){if(!f.base)f.base=[f.near,f.far];f.color.copy(corNevoa.copy(corCeu).lerp(corGas,pesoGas));f.near=f.base[0]+(4-f.base[0])*pesoGas;f.far=f.base[1]+(110-f.base[1])*pesoGas;if(S.background&&S.background.isColor)S.background.copy(f.color)}
  alertaGas.style.display=alvo?'flex':'none';if(!alvo)return;
  // seta: para onde correr, em relação à câmera
@@ -3098,7 +3095,7 @@ function passoZona(dt){const Z=window.zona;if(!Z)return;zonaUni.uT.value=(zonaUn
    if(Z.t<=0){Z.fase++;if(FASES[Z.fase])proximoCirculo(Z)}}
   else if(Z.t<=0){Z.fechando=true;Z.t=F[1]}}
  const fora=foraZona(x,z),seg=Math.max(0,Math.ceil(Z.t)),relogio_=Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');
- efeitosZona(dt);telaZona(dt,fora);if((tMapa-=dt)<=0){tMapa=.12;mapaZona()}
+ efeitosZona(dt);telaZona(dt,fora);if((tMapa-=dt)<=0){tMapa=.3;mapaZona()}
  const etapa=Z.fase*2+(Z.fechando?1:0);
  if(etapa!==faseVista&&FASES[Z.fase]&&!brAcabou){faseVista=etapa;avisa(Z.fechando?'A ZONA ESTÁ FECHANDO!':'NOVA ÁREA SEGURA NO MAPA',2.2);if(pronto_()){batida(520,520,.25,.18,0,'square');batida(Z.fechando?390:780,Z.fechando?390:780,.25,.3,.2,'square')}}
  const txt=(!FASES[Z.fase]?'Zona fechada':'Fase '+(Z.fase+1)+'/'+FASES.length+(Z.fechando?' · Fechando ':' · Fecha em ')+relogio_);
