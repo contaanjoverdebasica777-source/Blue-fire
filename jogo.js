@@ -1,3 +1,9 @@
+// mostra na tela o primeiro erro do jogo (para tirar print)
+function mostraErro(msg,onde){if(document.getElementById('erroJogo'))return;const d=document.createElement('div');d.id='erroJogo';
+ d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#b00020;color:#fff;font:12px monospace;padding:8px;white-space:pre-wrap;max-height:45vh;overflow:auto';
+ d.textContent='ERRO: '+msg+'\n'+String(onde||'').slice(0,400)+'\n(toque para fechar)';d.onclick=()=>d.remove();document.body.append(d)}
+addEventListener('error',e=>{if(e.message)mostraErro(e.message,'linha '+e.lineno+':'+e.colno)});
+addEventListener('unhandledrejection',e=>mostraErro(String(e.reason&&e.reason.message||e.reason),e.reason&&e.reason.stack));
 
 (async()=>{await window.abertura;await passo(30);
 const T=THREE,$=i=>document.getElementById(i),H=22;
@@ -528,7 +534,7 @@ function passoTreino(){
  for(const l of treino.lista){l.giro.rotation.y+=.02;const q=l.g.position,longe=Math.abs(q.y-py)>1.2||Math.hypot(q.x-x,q.z-z)>.95;
   if(longe){l.espera=false;if(lootAberto===l)fechaPainel()}
   else if(!l.espera&&!lootAberto&&!window.treinoArmas.has(l.n))abrePainel(l)}}
-function olhar(dt){passoTreino();
+function olhar(dt){try{passoTreino()}catch(e){mostraErro(e.message,e.stack)}
  if($('lun'))$('lun').hidden=!ads;C.fov+=((ads?(armaAtual.fovs||[42,30,17])[luneta]:60)-C.fov)*(1-Math.exp(-12*dt));C.updateProjectionMatrix();
  const cp=Math.cos(camPitch),f=V3(Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp);
  cam.lerp(V3(x-Math.cos(camYaw)*.6,py+(partida&&partida.caido>0?1.05:1.65),z+Math.sin(camYaw)*.6),1-Math.exp(-14*dt));
@@ -2644,8 +2650,8 @@ const R_=n=>$('mn').querySelector('[aria-label="'+n+'"]');
 let retrato='';
 const topo=(t,id,volta)=>'<div class="tp">'+(volta?'<button class="volta">← Voltar</button>':'')+'<h2>'+t+'</h2><img class="av" alt="" src="'+((window.dc&&dc.foto)||retrato)+'"><span class="pl">'+(window.dc?dc.nome:'Player_001')+' · Nv. 1</span><span class="pl fim">● '+carteira.m+'</span><span class="pl">◆ '+carteira.d+'</span><button class="mais">+</button><button id="'+id+'">✕ Fechar</button></div>';
 const liga=(el,fechar,redesenha)=>{for(const b of el.querySelectorAll('.tp .volta,#'+fechar))b.onclick=()=>el.hidden=true;el.querySelector('.mais').onclick=()=>{R_('Recompensas diárias').click();redesenha()}};
-function armasTela(){const am=$('am');am.innerHTML=topo('Armas','amx',1)+'<div id="aml"></div><p class="pl">Armas disponíveis · Selecione a arma da partida</p>';liga(am,'amx',armasTela);
- for(const nome of ['SMG','Escopeta','Fuzil']){const f=FICHAS.find(x=>x.nome===nome),i=armas.findIndex(x=>x.ficha===f),s=SKINS[nome],tem=s&&carteira.tem.includes(s.id),on=arma===i,c=document.createElement('article');
+function armasTela(){const am=$('am');am.innerHTML=topo('Armas','amx',1)+'<style>#am #aml{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;overflow:auto}#am #aml article{max-width:none;overflow:visible}</style><div id="aml"></div><p class="pl">Armas disponíveis · Selecione a arma da partida</p>';liga(am,'amx',armasTela);
+ for(const nome of ['SMG','Escopeta','Fuzil','Carapina','AWM','SCAR']){const f=FICHAS.find(x=>x.nome===nome),i=armas.findIndex(x=>x.ficha===f),s=SKINS[nome],tem=s&&carteira.tem.includes(s.id),on=arma===i,c=document.createElement('article');
   c.className=on?'on':'';c.innerHTML='<h3>'+nome+'</h3><img alt=""><button class="sk"></button><button class="se">'+(on?'Selecionada ✓':'Selecionar')+'</button>';
   const img=c.querySelector('img');img.src=foto(f);
   const k=c.querySelector('.sk');k.textContent=!s?'Sem skin':!tem?s.nome+' (ver na Loja)':ativas[nome]?'Tirar '+s.nome:'Equipar '+s.nome;k.disabled=!s;
