@@ -228,7 +228,11 @@ const chaoT=grama.map.clone();chaoT.needsUpdate=true;chaoT.repeat.set(130,130);
 const c=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshLambertMaterial({map:chaoT}));
 c.rotation.x=-Math.PI/2;c.position.y=-.012;c.receiveShadow=true;S.add(c);c.updateMatrixWorld();chaoMalha=c;
 {const parque=new T.Group(),o=new T.Object3D();S.add(parque);window.parqueVisual=parque;parque.add(fazCeu(0x1c72d8,0xbfe0f5));
-const varios=(geo,mat,l)=>{const i=new T.InstancedMesh(geo,mat,l.length);l.forEach(([x,y,z,sx,sy,sz,ry=0,cor],n)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();i.setMatrixAt(n,o.matrix);if(cor!=null)i.setColorAt(n,new T.Color(cor))});i.frustumCulled=false;parque.add(i)};
+var baldesMapa=[],VISTA_MAPA=110;
+const varios=(geo,mat,l)=>{const grupos=new Map();for(const it of l){const k=Math.floor(it[0]/24)+','+Math.floor(it[2]/24);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(it)}
+ for(const g of grupos.values()){const i=new T.InstancedMesh(geo,mat,g.length);let cx=0,cz=0;for(const it of g){cx+=it[0];cz+=it[2]}cx/=g.length;cz/=g.length;let hz=0,hy=0;
+  g.forEach(([x,y,z,sx,sy,sz,ry=0,cor],n)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();i.setMatrixAt(n,o.matrix);if(cor!=null)i.setColorAt(n,new T.Color(cor));hz=Math.max(hz,Math.hypot(x-cx,z-cz)+Math.max(sx,sz)*.75);hy=Math.max(hy,Math.abs(y)+sy*.6)});
+  i.boundingSphere=new T.Sphere(new T.Vector3(cx,hy/2,cz),Math.hypot(hz,hy/2)+3);i.frustumCulled=true;i.userData.cx=cx;i.userData.cz=cz;parque.add(i);baldesMapa.push(i)}};
 const branco=()=>new T.MeshLambertMaterial({color:0xffffff});
 // prédios coloridos com janelas
 const jan=tela(128,256,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,256);for(let y=10;y<240;y+=30)for(let x=10;x<120;x+=30){const d=g.createLinearGradient(x,y,x+18,y+20);d.addColorStop(0,'#bfe4ff');d.addColorStop(1,'#29516f');g.fillStyle=rnd()<.14?'#ffd879':d;g.fillRect(x,y,18,20)}g.fillStyle='#0003';g.fillRect(0,0,128,6)});
@@ -785,7 +789,7 @@ function enxuga(lista){const nomes=['position','normal','uv','skinIndex','skinWe
   g.setIndex(l.i);return malhaR(g,mat)})}
 // partículas azuis do passe: animadas na placa de vídeo, presas num osso
 const tempoPasse={value:0};let matBrilho=null,neonPasse=null;
-(function pulsa(t){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320);requestAnimationFrame(pulsa)})(0);
+let pulsaQ=0;(function pulsa(t){if(!(pulsaQ++&1)){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320)}requestAnimationFrame(pulsa)})(0);
 function brilhos(osso,n,gera){if(!matBrilho)matBrilho=new T.ShaderMaterial({uniforms:{t:tempoPasse},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:'attribute vec4 d;uniform float t;varying float a;void main(){float f=fract(t*d.y+d.x);vec4 w=modelMatrix*vec4(position,1.);float g=t*1.4+d.x*6.283;w.x+=sin(g)*.05;w.z+=cos(g)*.05;w.y+=f*d.z;a=sin(f*3.1416)*(.75+.25*sin(t*9.+d.x*40.));vec4 v=viewMatrix*w;gl_Position=projectionMatrix*v;gl_PointSize=d.w*(.4+a*.6)*24./-v.z;}',
   fragmentShader:'varying float a;void main(){vec2 p=gl_PointCoord-.5;float r=length(p),h=smoothstep(.5,0.,r),c=max(0.,1.-abs(p.x*p.y)*90.)*h;gl_FragColor=vec4(mix(vec3(.05,.35,1.),vec3(.8,.97,1.),h*h),(h*h+c*.6)*a);}'});
@@ -1921,6 +1925,7 @@ R.setAnimationLoop(()=>{
  if(cfg.fps){const t=performance.now(),i=1000/cfg.fps;if(t<proxQuadro-2)return;proxQuadro=Math.max(proxQuadro+i,t)}
  const real=clock.getDelta(),dt=Math.min(real,.05);if(!pronto||(window.pausado&&!(partida&&partida.net&&partida.fase!=='resultado'))||(window.noLogin&&!vest))return;
  const qg_=GRAF[cfg.graf]||GRAF.alto;qF++;R.shadowMap.needsUpdate=qF<3||qF%qg_.sombraEvery===0||(vest&&qg_.sombraEvery<=1);if(window.naIlha&&CORTE.length)window.atualizaCorte();
+ if(baldesMapa.length)for(const b of baldesMapa)b.visible=Math.hypot(b.userData.cx-x,b.userData.cz-z)<VISTA_MAPA;
  if(vest){passoVest(dt);return}
  if(window.naIlha&&(window.brFase==='aviao'||window.brFase==='queda')){window.passoVoo(dt);return}
  // se o celular não der conta, baixa um pouco a nitidez
@@ -1928,9 +1933,9 @@ R.setAnimationLoop(()=>{
  if(real<.5){qT+=real;qN++;if(qT>=1){const fps=Math.round(qN/qT);qN=qT=0;
   $('fps').textContent=fps+' FPS';$('lento').hidden=fps>(cfg.fps?Math.min(40,cfg.fps*.7):40);
   // no 4v4, se o celular não der conta, baixa a resolução; quando sobra folga, volta
-  const teto=cfg.fps||60,e=(!partida&&cfg.graf==='ultra')?1:fps<Math.min(45,teto*.8)?Math.max(.5,escala-(fps<20?.15:.1)):fps>Math.min(55,teto*.93)?Math.min(1,escala+.05):escala;
+  const teto=cfg.fps||60,e=(!partida&&cfg.graf==='ultra')?1:fps<Math.min(45,teto*.8)?Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)?Math.min(1,escala+.05):escala;
   qS=e<escala?Math.min(qS,0)-1:e>escala?Math.max(qS,0)+1:0;
-  if(Math.abs(qS)>=3||(fps<20&&e<escala)){qS=0;escala=e;R.setPixelRatio(nitidez*e)}}}
+  if(Math.abs(qS)>=3){qS=0;escala=e;R.setPixelRatio(nitidez*e)}}}
  camYaw+=((k.KeyQ?1:0)-(k.KeyE?1:0))*2.6*dt;
   mirando=gun.visible&&(atirando||k.KeyF||ads)?.8:mirando-dt;
  hit-=dt;contaAuto(dt);
@@ -2285,7 +2290,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#sm,#nb,#bv{display:none!im
 @media (orientation:portrait){#cfgb{top:calc(60px + env(safe-area-inset-top,0px))}#cfg.deitado{inset:auto;left:50%;top:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}}
 body.edhud .nohud{z-index:121!important;pointer-events:none!important}body.edhud .nohud *{pointer-events:none!important}</style>`);
 const ABAS=['GRÁFICOS','HUD','SENSIBILIDADE','SOM','CONTADOR DE DANO','IDIOMA'];
-document.body.insertAdjacentHTML('beforeend',`<button id="cfgb" aria-label="Configurações">⚙</button><button id="lun" aria-label="Trocar luneta" hidden>RD</button>
+document.body.insertAdjacentHTML('beforeend',`<button id="cfgb" aria-label="Configurações">⚙</button>
 <div id="cfg" hidden>${ABAS.map((n,i)=>`<button class="aba" data-i="${i}" style="top:${22.9+i*7.4}%">${n}</button>`).join('')}<div id="cfgp"></div>
 <button id="cfgx" aria-label="Voltar sem salvar"></button><button id="cfgr">Restaurar padrão</button><button id="cfgs" hidden>Sair</button><button id="cfgok" aria-label="Salvar configurações"></button></div>
 <div id="ed" hidden><div id="edb">Arraste os botões<span>Tamanho</span><input id="edt" type="range" min="60" max="160" step="5" aria-label="Tamanho do botão"><button id="edr">Restaurar HUD</button><button id="edok">Salvar</button></div></div>`);
@@ -2296,7 +2301,7 @@ function mostra(){for(const b of $('cfg').querySelectorAll('.aba'))b.setAttribut
  const P=[()=>ops('Qualidade Gráfica','graf',[['baixo','Baixo'],['medio','Médio'],['alto','Alto'],['ultra','Hard']])+ops('FPS Máximo','fps',[[30,'30 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS']])+ops('Sombras','sombras',[[false,'Desativado'],[true,'Ativado']])
    +ops('Filtros','filtro',Object.keys(FILTROS).map(f=>[f,`<i style="filter:${FILTROS[f]}"></i>${f[0].toUpperCase()+f.slice(1)}`]))+ops('Mostrar FPS','verFps',[[false,'Não'],[true,'Sim']]),
   ()=>'<div class="l"><span>Personalizar HUD</span><button id="cfgh">Abrir Editor</button></div>'+faixa('Tamanho do HUD','hudTam',60,140)+faixa('Transparência','hudOp',20,100)+'<p><small>Toque em "Abrir Editor" para mover e personalizar os botões do jogo.</small></p>',
-  ()=>faixa('Geral','sens',10,200)+faixa('Red Dot','mira',10,200)+faixa('Mira 2x','mira2',10,200)+faixa('Mira 4x','mira4',10,200)+'<div class="l"><span>Mira AWM</span><small>O jogo ainda não tem AWM.</small></div><p><small>Ao mirar, toque no botão RD / 2x / 4x para trocar o zoom.</small></p>',
+  ()=>faixa('Geral','sens',10,200)+faixa('Red Dot','mira',10,200)+faixa('Mira 2x','mira2',10,200)+faixa('Mira 4x','mira4',10,200)+'<div class="l"><span>Mira AWM</span><small>O jogo ainda não tem AWM.</small></div>',
   ()=>faixa('Música','musica',0,100)+faixa('Efeitos Sonoros','efeitos',0,100)+faixa('Vozes','vozes',0,100)+'<p><small>As vozes narram os avisos da partida, usando a voz do aparelho.</small></p>',
   ()=>ops('Estilo do Dano','danoEstilo',[['classico','Clássico'],['atualizado','Atualizado'],['moderno','Moderno']])+'<div class="l"><span>Cor do Dano</span>'+['#ffffff','#ffd21f','#ff7a1a','#c83cff','#25d9ee','#63e61e'].map(c=>`<button class="cor" aria-label="Cor ${c}" data-k="danoCor" data-v="${c}" aria-pressed="${cfg.danoCor===c}" style="background:${c}"></button>`).join('')+'</div>'+faixa('Tamanho','danoTam',60,160)+'<div class="prev"><span class="dn">137</span><span class="dn cab">25</span></div>',
   ()=>ops('Idioma','idioma',[['pt','Português'],['en','English'],['es','Español']])+'<p><small>Traduz os textos do jogo. Os textos desenhados nas artes continuam em português.</small></p><div class="l"><span>Versão</span><button id="cfgnotas">Notas de atualização</button></div>'];
@@ -2315,7 +2320,7 @@ $('cfgok').onclick=()=>{salva();fecha()};
 $('cfgx').onclick=()=>{Object.assign(cfg,JSON.parse(antesC));tudo();fecha()};
 $('cfgr').onclick=()=>{Object.assign(cfg,PADRAO,{hud:{},fps:120});tudo();mostra()};
 $('cfgb').onclick=()=>abre(false);
-$('lun').onclick=()=>{luneta=(luneta+1)%3;$('lun').textContent=['RD','2x','4x'][luneta]};
+
 $('cfgs').onclick=()=>{salva();fecha();atirando=false;
  if(window.naIlha)window.saiIlha();else{if(partida)sair4v4();window.abrirMenu()}grafico()};
 for(const b of $('mn').querySelectorAll('[aria-label="Configurações"],[aria-label="Ajustes"]'))b.onclick=()=>abre(true);

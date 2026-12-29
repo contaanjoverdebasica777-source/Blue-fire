@@ -353,12 +353,18 @@ progresso(5);</script>
   return b};
  window.MODELOS=new Uint8Array(await(await baixa('/modelos.bin')).arrayBuffer());
  let codigo=await(await baixa('/jogo.js')).text();
-// correções aplicadas no carregamento (não mexem no que já estiver certo)
+// correções aplicadas no carregamento (só mudam o que ainda não estiver corrigido)
 {const T=(a,b)=>{if(codigo.includes(a))codigo=codigo.split(a).join(b)};
+ T("(function pulsa(t){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320);requestAnimationFrame(pulsa)})(0);","let pulsaQ=0;(function pulsa(t){if(!(pulsaQ++&1)){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320)}requestAnimationFrame(pulsa)})(0);");
  T("var modo='treinamento',treino=null","var modo='treinamento',lootAberto=null,treino=null");
  T("let lootAberto=null","lootAberto=null");
  T("Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)","Math.max(.5,escala-(fps<20?.15:.1)):fps>Math.min(55,teto*.93)");
- T("if(Math.abs(qS)>=3){qS=0;escala=e;","if(Math.abs(qS)>=3||(fps<20&&e<escala)){qS=0;escala=e;");}
+ T("if(Math.abs(qS)>=3){qS=0;escala=e;","if(Math.abs(qS)>=3||(fps<20&&e<escala)){qS=0;escala=e;");
+ T("const varios=(geo,mat,l)=>{const i=new T.InstancedMesh(geo,mat,l.length);l.forEach(([x,y,z,sx,sy,sz,ry=0,cor],n)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();i.setMatrixAt(n,o.matrix);if(cor!=null)i.setColorAt(n,new T.Color(cor))});i.frustumCulled=false;parque.add(i)};","var baldesMapa=[],VISTA_MAPA=110;\nconst varios=(geo,mat,l)=>{const grupos=new Map();for(const it of l){const k=Math.floor(it[0]/24)+','+Math.floor(it[2]/24);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(it)}\n for(const g of grupos.values()){const i=new T.InstancedMesh(geo,mat,g.length);let cx=0,cz=0;for(const it of g){cx+=it[0];cz+=it[2]}cx/=g.length;cz/=g.length;let hz=0,hy=0;\n  g.forEach(([x,y,z,sx,sy,sz,ry=0,cor],n)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();i.setMatrixAt(n,o.matrix);if(cor!=null)i.setColorAt(n,new T.Color(cor));hz=Math.max(hz,Math.hypot(x-cx,z-cz)+Math.max(sx,sz)*.75);hy=Math.max(hy,Math.abs(y)+sy*.6)});\n  i.boundingSphere=new T.Sphere(new T.Vector3(cx,hy/2,cz),Math.hypot(hz,hy/2)+3);i.frustumCulled=true;i.userData.cx=cx;i.userData.cz=cz;parque.add(i);baldesMapa.push(i)}};");
+ T("<button id=\"lun\" aria-label=\"Trocar luneta\" hidden>RD</button>","");
+ T("<p><small>Ao mirar, toque no botão RD / 2x / 4x para trocar o zoom.</small></p>","");
+ T("$('lun').onclick=()=>{luneta=(luneta+1)%3;$('lun').textContent=['RD','2x','4x'][luneta]};","");
+ T("if(vest){passoVest(dt);return}","if(baldesMapa.length)for(const b of baldesMapa)b.visible=Math.hypot(b.userData.cx-x,b.userData.cz-z)<VISTA_MAPA;\n if(vest){passoVest(dt);return}");}
  window.baixou=true;const t=document.createElement('script');t.textContent=codigo;document.body.append(t);
 }catch(e){falhou('a internet caiu. Feche e abra de novo.')}})();</script><script>// ===== ROLAGEM DAS LISTAS =====
 {let r=null,arrastou=0;
