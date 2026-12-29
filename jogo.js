@@ -8,7 +8,7 @@ const voo=load(0,1350516);
 await passo(45);
 const run=load(1350516,1261586),jmp=load(2612102,1282971),sld=load(3895073,1299469),bck=load(5194542,1272388),sl=load(6466930,57021),sr=load(6523951,56806),wl=load(6580757,66713),wr=load(6647470,67421),nj=load(6714891,1329926),wn=load(8044817,1319770);
 await passo(65);
-const cfg={graf:'alto',fps:0,sens:1,mira:1,hud:{}};let proxQuadro=0;
+const cfg={graf:'baixo',fps:0,sens:1,mira:1,hud:{}};let proxQuadro=0;
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let escala=1,nitidez=Math.min(devicePixelRatio,1.1),qN=0,qT=0,qF=0;R.shadowMap.autoUpdate=false;R.setPixelRatio(nitidez);R.shadowMap.enabled=true;document.body.prepend(R.domElement);
 const S=new T.Scene();S.background=new T.Color(0xbfe0f5);
 const C=new T.PerspectiveCamera(60,1,.25,600);
@@ -957,7 +957,7 @@ const palco=new T.Scene();palco.background=new T.Color(0x071036);
 {const l=new T.DirectionalLight(0xffffff,.75);l.position.set(2,3,4);const l2=new T.DirectionalLight(0x3b8cff,.8);l2.position.set(-3,2,-3);palco.add(new T.HemisphereLight(0xffffff,0x223366,.75),l,l2);
  const base=new T.Mesh(new T.CylinderGeometry(.8,.95,.12,40),mt(0x10236b,0x06113a));base.position.y=-.07;const aro=new T.Mesh(new T.TorusGeometry(.82,.02,8,48),new T.MeshBasicMaterial({color:0x2fd4ff}));aro.rotation.x=Math.PI/2;palco.add(base,aro)}
 const camV=new T.PerspectiveCamera(45,1,.1,50);
-function abrirVestiario(){if(vest||V||ex||slide>0)return;vest=true;vAng=0;R.setPixelRatio(Math.min(devicePixelRatio,2.5));
+function abrirVestiario(){if(vest||V||ex||slide>0)return;vest=true;vAng=0;R.setPixelRatio(Math.min(devicePixelRatio,(GRAF[cfg.graf]||GRAF.alto).vest));
  atirando=false;auto=false;retomar=null;pid=null;want=false;mem=0;stick.x=stick.y=0;mostraBola();for(const c in k)k[c]=0;for(const el of[se,ic,rb])el.classList.remove('auto');
  vArma=gun.visible;gun.visible=false;dorso.visible=false;flash.visible=false;solta();go(aResp,.01);vt=0;vVolta=0;palco.add(hero);document.body.classList.add('vest');$('vt').hidden=false;mostraInv()}
 function fecharVestiario(){if(!vest)return;vest=false;R.setPixelRatio(nitidez);go(aIdle,.01);S.add(hero);gun.visible=vArma;dorso.visible=true;document.body.classList.remove('vest');$('vt').hidden=true}
@@ -1715,7 +1715,7 @@ const clock=new T.Clock(),g=$('m').getContext('2d'),cam=new T.Vector3(0,3,-5);
 R.setAnimationLoop(()=>{
  if(cfg.fps){const t=performance.now(),i=1000/cfg.fps;if(t<proxQuadro-2)return;proxQuadro=Math.max(proxQuadro+i,t)}
  const real=clock.getDelta(),dt=Math.min(real,.05);if(!pronto||(window.pausado&&!(partida&&partida.net&&partida.fase!=='resultado'))||(window.noLogin&&!vest))return;
- qF++;R.shadowMap.needsUpdate=vest||qF%2===0||qF<3;
+ const qg_=GRAF[cfg.graf]||GRAF.alto;qF++;R.shadowMap.needsUpdate=qF<3||qF%qg_.sombraEvery===0||(vest&&qg_.sombraEvery<=1);if(window.naIlha&&CORTE.length)atualizaCorte();
  if(vest){passoVest(dt);return}
  if(window.naIlha&&(window.brFase==='aviao'||window.brFase==='queda')){window.passoVoo(dt);return}
  // se o celular não der conta, baixa um pouco a nitidez
@@ -1723,7 +1723,7 @@ R.setAnimationLoop(()=>{
  if(real<.5){qT+=real;qN++;if(qT>=1){const fps=Math.round(qN/qT);qN=qT=0;
   $('fps').textContent=fps+' FPS';$('lento').hidden=fps>(cfg.fps?Math.min(40,cfg.fps*.7):40);
   // no 4v4, se o celular não der conta, baixa a resolução; quando sobra folga, volta
-  const teto=cfg.fps||60,e=!partida?1:fps<Math.min(45,teto*.8)?Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)?Math.min(1,escala+.05):escala;
+  const teto=cfg.fps||60,e=(!partida&&cfg.graf==='ultra')?1:fps<Math.min(45,teto*.8)?Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)?Math.min(1,escala+.05):escala;
   if(e!==escala){escala=e;R.setPixelRatio(nitidez*e)}}}
  camYaw+=((k.KeyQ?1:0)-(k.KeyE?1:0))*2.6*dt;
   mirando=gun.visible&&(atirando||k.KeyF||ads)?.8:mirando-dt;
@@ -1807,7 +1807,7 @@ let rm=null;
 {let anima=0,armaVis=gun.visible,antes=0,noMenu=false,giroM=0;const fundo=palco.background,chaoPalco=palco.children.filter(o=>o.isMesh),camM=new T.PerspectiveCamera(36,1,.1,50);
 const mostraPalco=v=>{palco.background=v?fundo:null;for(const o of chaoPalco)o.visible=v};
 function fotoMapa(){const cam2=new T.PerspectiveCamera(50,innerWidth/innerHeight,1,600),fora=[hero,...bots.map(b=>b.g)],eram=fora.map(o=>o.visible);
- fora.forEach(o=>o.visible=false);cam2.position.set(0,62,82);cam2.lookAt(0,0,4);R.shadowMap.needsUpdate=true;R.render(S,cam2);
+ fora.forEach(o=>o.visible=false);cam2.position.set(0,62,82);cam2.lookAt(0,0,4);CORTE.forEach(k=>k.m.visible=true);R.shadowMap.needsUpdate=true;R.render(S,cam2);
  const c=document.createElement('canvas');c.width=480;c.height=130;const w=R.domElement.width,hh=Math.min(R.domElement.height,w*130/480);
  c.getContext('2d').drawImage(R.domElement,0,(R.domElement.height-hh)/2,w,hh,0,0,480,130);$('mnmapa').src=c.toDataURL('image/jpeg',.85);
  fora.forEach((o,i)=>o.visible=eram[i])}
@@ -1822,7 +1822,7 @@ window.meuVisual=()=>meuVisual();
 function quadroMenu(t){if(!noMenu)return;anima=requestAnimationFrame(quadroMenu);const c=rm.domElement,w=c.clientWidth,hh=c.clientHeight,dt=Math.min(.05,(t-antes)/1000||0);antes=t;
  if(c.width!==Math.round(w*rm.getPixelRatio())||c.height!==Math.round(hh*rm.getPixelRatio()))rm.setSize(w,hh,false);
  solta();mix.update(dt);for(const b of turma)b.mx.update(dt);hero.position.set(0,0,0);hero.rotation.set(0,giroM,0);camM.aspect=w/hh;camM.position.set(0,1.19,3.6);camM.lookAt(0,1.07,0);camM.updateProjectionMatrix();rm.render(palco,camM)}
-window.abrirMenu=()=>{if(!rm){armaVis=gun.visible;fotoMapa();rm=new T.WebGLRenderer({alpha:true,antialias:true});rm.outputEncoding=R.outputEncoding;rm.setPixelRatio(Math.min(devicePixelRatio,3));$('mn').prepend(rm.domElement);
+window.abrirMenu=()=>{if(!rm){armaVis=gun.visible;fotoMapa();rm=new T.WebGLRenderer({alpha:true,antialias:true});rm.outputEncoding=R.outputEncoding;rm.setPixelRatio(Math.min(devicePixelRatio,(GRAF[cfg.graf]||GRAF.alto).menu));$('mn').prepend(rm.domElement);
   // gira o personagem com o dedo (com o celular em pé a tela é deitada por CSS, então usa o eixo Y)
   const c=rm.domElement,eixo=e=>innerHeight>innerWidth?e.clientY:e.clientX;let de=null;
   c.onpointerdown=e=>{de=eixo(e);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(de===null)return;const v=eixo(e);giroM+=(v-de)*.015;de=v};
@@ -2032,11 +2032,11 @@ const tc2=document.createElement('div');tc2.hidden=true;
  $('bpt').textContent='Procurando partida';$('bpi').textContent='';
  clearInterval(relogio);d.hidden=false;passo();relogio=setInterval(passo,250)}}
 // ===== CONFIGURAÇÕES =====
-{const PADRAO={graf:'alto',fps:0,sombras:true,filtro:'normal',sens:1,mira:1,mira2:1,mira4:1,hud:{},hudTam:1,hudOp:1,musica:1,efeitos:1,vozes:.7,danoEstilo:'classico',danoCor:'#ffffff',danoTam:1,idioma:'pt'};
+{const PADRAO={graf:'baixo',fps:0,sombras:true,filtro:'normal',sens:1,mira:1,mira2:1,mira4:1,hud:{},hudTam:1,hudOp:1,musica:1,efeitos:1,vozes:.7,danoEstilo:'classico',danoCor:'#ffffff',danoTam:1,idioma:'pt'};
 try{const s=JSON.parse(localStorage.getItem('bluefire_config')||'{}');Object.assign(cfg,PADRAO,s,{hud:{...s.hud}});if(s.mudo){cfg.musica=cfg.efeitos=cfg.vozes=0;cfg.mudo=false}}catch(e){Object.assign(cfg,PADRAO,{hud:{}})}
 cfg.fps=cfg.fps===45?60:cfg.fps||120;
 const salva=()=>{try{localStorage.setItem('bluefire_config',JSON.stringify(cfg))}catch(e){}};
-const GRAF={baixo:{sombra:512,longe:80,nit:.8},medio:{sombra:512,longe:140,nit:1},alto:{sombra:1024,longe:600,nit:1.1},ultra:{sombra:2048,longe:600,nit:2}};
+const GRAF={baixo:{sombra:256,longe:80,nit:.75,vest:1,menu:1.5,sombraEvery:4},medio:{sombra:512,longe:140,nit:1,vest:1.5,menu:2,sombraEvery:2},alto:{sombra:1024,longe:600,nit:1.1,vest:2,menu:2.5,sombraEvery:2},ultra:{sombra:2048,longe:600,nit:2,vest:2.5,menu:3,sombraEvery:1}};
 const FILTROS={normal:'',vivo:'saturate(1.5) contrast(1.08)',quente:'sepia(.35) saturate(1.4) hue-rotate(-12deg)',frio:'saturate(1.1) hue-rotate(14deg) brightness(1.03)'};
 const grafico=()=>{const q=GRAF[cfg.graf]||GRAF.alto;sun.castShadow=cfg.sombras;
  if(sun.shadow.mapSize.x!==q.sombra){sun.shadow.mapSize.set(q.sombra,q.sombra);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -2084,7 +2084,7 @@ let abaC=0,antesC='';
 const ops=(t,k,L)=>`<div class="l"><span>${t}</span>${L.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}">${n}</button>`).join('')}</div>`;
 const faixa=(t,k,a,b)=>`<div class="l"><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="5" value="${Math.round(cfg[k]*100)}" aria-label="${t}"><output>${Math.round(cfg[k]*100)}</output></div>`;
 function mostra(){for(const b of $('cfg').querySelectorAll('.aba'))b.setAttribute('aria-pressed',+b.dataset.i===abaC);
- const P=[()=>ops('Qualidade Gráfica','graf',[['baixo','Baixa'],['medio','Média'],['alto','Alta'],['ultra','Ultra']])+ops('FPS Máximo','fps',[[30,'30 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS']])+ops('Sombras','sombras',[[false,'Desativado'],[true,'Ativado']])
+ const P=[()=>ops('Qualidade Gráfica','graf',[['baixo','Baixo'],['medio','Médio'],['alto','Alto'],['ultra','Hard']])+ops('FPS Máximo','fps',[[30,'30 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS']])+ops('Sombras','sombras',[[false,'Desativado'],[true,'Ativado']])
    +ops('Filtros','filtro',Object.keys(FILTROS).map(f=>[f,`<i style="filter:${FILTROS[f]}"></i>${f[0].toUpperCase()+f.slice(1)}`]))+ops('Mostrar FPS','verFps',[[false,'Não'],[true,'Sim']]),
   ()=>'<div class="l"><span>Personalizar HUD</span><button id="cfgh">Abrir Editor</button></div>'+faixa('Tamanho do HUD','hudTam',60,140)+faixa('Transparência','hudOp',20,100)+'<p><small>Toque em "Abrir Editor" para mover e personalizar os botões do jogo.</small></p>',
   ()=>faixa('Geral','sens',10,200)+faixa('Red Dot','mira',10,200)+faixa('Mira 2x','mira2',10,200)+faixa('Mira 4x','mira4',10,200)+'<div class="l"><span>Mira AWM</span><small>O jogo ainda não tem AWM.</small></div><p><small>Ao mirar, toque no botão RD / 2x / 4x para trocar o zoom.</small></p>',
@@ -2614,13 +2614,19 @@ function montaIlha(){const B=[],K=[],A=[];ILHA.loot=A;
  ILHA.cils=K;ILHA.spawns=[];for(let i=0;i<30;i++){const a=(i+.5)/30*6.2832;ILHA.spawns.push([Math.cos(a)*(i%2?153:161),0,Math.sin(a)*(i%2?153:161)])}
  return B}
 let ilhaPronta=false,antes_=null;
+// ===== DESCARTE POR CAMPO DE VISÃO DO MAPA (só renderização local; colisão e sombra perto do jogador ficam intactas) =====
+const CORTE=[],CEL_CORTE=24,MARGEM_CORTE=30,RAIO_SOMBRA_CORTE=12;
+const _frCorte=new T.Frustum(),_pvCorte=new T.Matrix4();
+function celulasCorte(l){const m={};for(const mx of l){const e=mx.elements,k=Math.floor(e[12]/CEL_CORTE)+','+Math.floor(e[14]/CEL_CORTE);(m[k]||(m[k]=[])).push(mx)}return Object.values(m)}
+function registraCelulaCorte(mesh,lst){let sx=0,sy=0,sz=0;for(const mx of lst){sx+=mx.elements[12];sy+=mx.elements[13];sz+=mx.elements[14]}const n=lst.length,c=new T.Vector3(sx/n,sy/n,sz/n);let r=0;for(const mx of lst){const e=mx.elements;const ext=Math.hypot(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))/2;const d=Math.hypot(e[12]-c.x,e[13]-c.y,e[14]-c.z)+ext;if(d>r)r=d}CORTE.push({m:mesh,c,r,esf:new T.Sphere(c,r+MARGEM_CORTE)})}
+function atualizaCorte(){C.updateMatrixWorld();_pvCorte.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);_frCorte.setFromProjectionMatrix(_pvCorte);const hx=hero.position.x,hz=hero.position.z;for(const k of CORTE){const perto=Math.hypot(k.c.x-hx,k.c.z-hz)<RAIO_SOMBRA_CORTE+k.r;k.m.visible=perto||_frCorte.intersectsSphere(k.esf)}}
 function criaIlha(){if(ilhaPronta)return;ilhaPronta=true;const n0=S.children.length;const OX=ILHA.cx,B=montaIlha(),M={},grupos={},cubo=new T.BoxGeometry(1,1,1),inv=new T.MeshBasicMaterial(),o=new T.Object3D(),col=[];
  for(const [n,[cor,r,m]] of Object.entries(ILHA.mats))M[n]=n==='neon'||n==='janela'?new T.MeshBasicMaterial({color:cor}):new T.MeshStandardMaterial({color:cor,roughness:r,metalness:m});
  for(const b of B){const [m,w,h,d,x,y,z,rx,rz,s]=b;o.position.set(x+OX,y,z);o.rotation.set(rx,0,rz);o.scale.set(w,h,d);o.updateMatrix();if(m!=='oculto')(grupos[m]||(grupos[m]=[])).push(o.matrix.clone());
   if(s){const k=new T.Mesh(cubo,inv);k.matrixAutoUpdate=false;k.matrix.copy(o.matrix);k.matrixWorld.copy(o.matrix);col.push(k)}}
- for(const [m,l] of Object.entries(grupos)){const i=new T.InstancedMesh(cubo,M[m],l.length);l.forEach((mx,n)=>i.setMatrixAt(n,mx));i.frustumCulled=false;S.add(i)}
+ for(const [m,l] of Object.entries(grupos))for(const lst of celulasCorte(l)){const i=new T.InstancedMesh(cubo,M[m],lst.length);lst.forEach((mx,n)=>i.setMatrixAt(n,mx));i.frustumCulled=false;S.add(i);registraCelulaCorte(i,lst)}
  {const g=new T.CylinderGeometry(1,1,1,20),L={};for(const [m,r,h,x,y,z,rx,rz] of ILHA.cils){o.position.set(x+OX,y,z);o.rotation.set(rx,0,rz);o.scale.set(r,h,r);o.updateMatrix();(L[m]||(L[m]=[])).push(o.matrix.clone())}
-  for(const [m,l] of Object.entries(L)){const i=new T.InstancedMesh(g,M[m],l.length);l.forEach((mx,n)=>i.setMatrixAt(n,mx));i.frustumCulled=false;S.add(i)}}
+  for(const [m,l] of Object.entries(L))for(const lst of celulasCorte(l)){const i=new T.InstancedMesh(g,M[m],lst.length);lst.forEach((mx,n)=>i.setMatrixAt(n,mx));i.frustumCulled=false;S.add(i);registraCelulaCorte(i,lst)}}
  solidos.push(...col);pisos.push(...col);indexa(col,GS);indexa(col,GP);
  const disco=(geo,m,y)=>{const e=new T.Mesh(geo,m);e.rotation.x=-Math.PI/2;e.position.set(OX,y,0);S.add(e)};
  const poly=(m,f)=>{m.polygonOffset=true;m.polygonOffsetFactor=-f;m.polygonOffsetUnits=-f;return m};
