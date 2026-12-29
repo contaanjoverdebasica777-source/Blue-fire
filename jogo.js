@@ -9,7 +9,7 @@ await passo(45);
 const run=load(1350516,1261586),jmp=load(2612102,1282971),sld=load(3895073,1299469),bck=load(5194542,1272388),sl=load(6466930,57021),sr=load(6523951,56806),wl=load(6580757,66713),wr=load(6647470,67421),nj=load(6714891,1329926),wn=load(8044817,1319770);
 await passo(65);
 const cfg={graf:'baixo',fps:0,sens:1,mira:1,hud:{}};let proxQuadro=0;
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let escala=1,nitidez=Math.min(devicePixelRatio,1.1),qN=0,qT=0,qF=0;R.shadowMap.autoUpdate=false;R.setPixelRatio(nitidez);R.shadowMap.enabled=true;document.body.prepend(R.domElement);
+const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let escala=1,nitidez=Math.min(devicePixelRatio,1.1),qN=0,qT=0,qF=0,qS=0;R.shadowMap.autoUpdate=false;R.setPixelRatio(nitidez);R.shadowMap.enabled=true;document.body.prepend(R.domElement);
 const S=new T.Scene();S.background=new T.Color(0xbfe0f5);
 const C=new T.PerspectiveCamera(60,1,.25,600);
 const size=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};size();onresize=size;
@@ -29,9 +29,10 @@ function perto(a,b,c,d,folga=.1,mapa=GS){const i0=celula(Math.min(a,c)-folga),i1
  const s=new Set();for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=mapa.get(chave(i,j));if(l)for(const o of l)s.add(o)}return[...s]}
 // altura do chão em (a,b), procurando de cima para baixo a partir de "de"
 function solo(a,b,de){raio2.far=200;raio2.set(new T.Vector3(a,de,b),BAIXO);const h=raio2.intersectObjects(perto(a,b,a,b),false)[0];return h?h.point.y:0}
+const vOri=new T.Vector3(),vDir=new T.Vector3();
 // parede entre dois pontos? rampas (face voltada para cima) não contam
 function parede(a,b,c,d,alt,folga){const dx=c-a,dz=d-b,l=Math.hypot(dx,dz);if(l<1e-6)return false;
- raio2.set(new T.Vector3(a,alt,b),new T.Vector3(dx/l,0,dz/l));raio2.far=l+folga;
+ raio2.set(vOri.set(a,alt,b),vDir.set(dx/l,0,dz/l));raio2.far=l+folga;
  return raio2.intersectObjects(perto(a,b,a+dx/l*(l+folga),b+dz/l*(l+folga)),false).some(h=>Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y)<.5)}
 await passo(75);
 // céu com sol e nuvens que andam
@@ -328,7 +329,7 @@ function passoExplosao(dt){
  // pousou
  if(ex.t>.3&&noChao){gun.visible=ex.arma;mem=0;ex=null;go(aIdle,.2)}}
 function animaEfeitos(dt){exCd-=dt;$('e').classList.toggle('cd',exCd>0);
- for(let i=efeitos.length-1;i>=0;i--){const f=efeitos[i];f.t+=dt;const k=Math.min(1,f.t/f.vida);f.passo(f.m,k,dt);if(k>=1){S.remove(f.m);f.m.material.dispose();f.m.geometry.dispose();efeitos.splice(i,1)}}}
+ for(let i=efeitos.length-1;i>=0;i--){const f=efeitos[i];f.t+=dt;const k=Math.min(1,f.t/f.vida);f.passo(f.m,k,dt);if(k>=1){S.remove(f.m);f.m.material.dispose();if(!f.m.geometry.userData.fixa)f.m.geometry.dispose();efeitos.splice(i,1)}}}
 let slide=0;const SLIDE=aSld.getClip().duration/1.2;
 let x=0,z=22,dir=Math.PI,hit=0,n=0,V=null;const k={};
 const inside=(o,a,b)=>Math.abs(a-o.x)<o.w/2+.3&&Math.abs(b-o.z)<o.d/2+.3;
@@ -960,7 +961,7 @@ const camV=new T.PerspectiveCamera(45,1,.1,50);
 function abrirVestiario(){if(vest||V||ex||slide>0)return;vest=true;vAng=0;R.setPixelRatio(Math.min(devicePixelRatio,(GRAF[cfg.graf]||GRAF.alto).vest));
  atirando=false;auto=false;retomar=null;pid=null;want=false;mem=0;stick.x=stick.y=0;mostraBola();for(const c in k)k[c]=0;for(const el of[se,ic,rb])el.classList.remove('auto');
  vArma=gun.visible;gun.visible=false;dorso.visible=false;flash.visible=false;solta();go(aResp,.01);vt=0;vVolta=0;palco.add(hero);document.body.classList.add('vest');$('vt').hidden=false;mostraInv()}
-function fecharVestiario(){if(!vest)return;vest=false;R.setPixelRatio(nitidez);go(aIdle,.01);S.add(hero);gun.visible=vArma;dorso.visible=true;document.body.classList.remove('vest');$('vt').hidden=true}
+function fecharVestiario(){if(!vest)return;vest=false;R.setPixelRatio(nitidez*escala);go(aIdle,.01);S.add(hero);gun.visible=vArma;dorso.visible=true;document.body.classList.remove('vest');$('vt').hidden=true}
 // ===== ANIMAÇÕES DO VESTIÁRIO: respiração e, a cada 3 segundos, a Victory =====
 const sufixoOsso=n=>n.replace(/^mixamorig\d*:?/,'');
 const cVit=clip(load(9364587,1552380)).clone();
@@ -1221,12 +1222,14 @@ const geoBala=new T.BoxGeometry(.008,.008,.22),geoMarca=new T.SphereGeometry(.03
 const tinta=c=>tintas.get(c)||tintas.set(c,new T.MeshBasicMaterial({color:c})).get(c);
 const VEL_BALA=30;
 // rastro fino do cano até onde a bala vai: cor da arma no começo, quase branco na ponta
+const geoRastro=new Map();
 function rastro(de,ate,cor){const len=de.distanceTo(ate);if(len<.3)return;
- const geo=new T.BoxGeometry(.008,.008,len),pos=geo.attributes.position,c0=new T.Color(cor),c1=new T.Color(0xffffff),cores=[];
- for(let i=0;i<pos.count;i++){const c=pos.getZ(i)>0?c1:c0;cores.push(c.r,c.g,c.b)}
- geo.setAttribute('color',new T.Float32BufferAttribute(cores,3));
+ let geo=geoRastro.get(cor);
+ if(!geo){geo=new T.BoxGeometry(.008,.008,1);const pos=geo.attributes.position,c0=new T.Color(cor),c1=new T.Color(0xffffff),cores=[];
+  for(let i=0;i<pos.count;i++){const c=pos.getZ(i)>0?c1:c0;cores.push(c.r,c.g,c.b)}
+  geo.setAttribute('color',new T.Float32BufferAttribute(cores,3));geo.userData.fixa=true;geoRastro.set(cor,geo)}
  const m=efeito(geo,0xffffff,de.clone().lerp(ate,.5),.22,(o,k)=>o.material.opacity=.9*(1-k));
- m.material.vertexColors=true;m.material.blending=T.NormalBlending;m.material.opacity=.9;m.userData.bala=true;m.lookAt(ate)}
+ m.material.vertexColors=true;m.material.blending=T.NormalBlending;m.material.opacity=.9;m.userData.bala=true;m.lookAt(ate);m.scale.z=len}
 function atira(){const A=armaAtual,fx=window.skinAtiva&&window.skinAtiva(A),cor=fx?fx.cor:A.cor;espera=A.cad;coice=A.coice;somTiro(...A.som);
  flash.position.set(0,A.bocaY,A.bocaZ+.03);flash.material.color.set(cor);flash.scale.setScalar(A.chumbos?3.5:fx?3:1.3);flash.visible=true;
  const boca=gun.localToWorld(V3(0,A.bocaY,A.bocaZ)),peitoW=wp(bone('Spine2'));
@@ -1775,7 +1778,8 @@ R.setAnimationLoop(()=>{
   $('fps').textContent=fps+' FPS';$('lento').hidden=fps>(cfg.fps?Math.min(40,cfg.fps*.7):40);
   // no 4v4, se o celular não der conta, baixa a resolução; quando sobra folga, volta
   const teto=cfg.fps||60,e=(!partida&&cfg.graf==='ultra')?1:fps<Math.min(45,teto*.8)?Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)?Math.min(1,escala+.05):escala;
-  if(e!==escala){escala=e;R.setPixelRatio(nitidez*e)}}}
+  qS=e<escala?Math.min(qS,0)-1:e>escala?Math.max(qS,0)+1:0;
+  if(Math.abs(qS)>=3){qS=0;escala=e;R.setPixelRatio(nitidez*e)}}}
  camYaw+=((k.KeyQ?1:0)-(k.KeyE?1:0))*2.6*dt;
   mirando=gun.visible&&(atirando||k.KeyF||ads)?.8:mirando-dt;
  hit-=dt;contaAuto(dt);
@@ -1825,9 +1829,9 @@ R.setAnimationLoop(()=>{
   if(!V&&(v||u)){
    const mx=(Math.sin(dir)*v+Math.cos(dir)*u)*dt,mz=(Math.cos(dir)*v-Math.sin(dir)*u)*dt;
    // avança em passos pequenos até encostar; de lado, desliza junto à parede
-   let moved=0;for(let i=0;i<8;i++){
-    if(free(x+mx/8,z)){x+=mx/8;moved+=Math.abs(mx/8)}
-    if(free(x,z+mz/8)){z+=mz/8;moved+=Math.abs(mz/8)}}
+   let moved=0;const nP=Math.max(1,Math.min(8,Math.ceil(Math.hypot(mx,mz)/.08)));for(let i=0;i<nP;i++){
+    if(mx&&free(x+mx/nP,z)){x+=mx/nP;moved+=Math.abs(mx/nP)}
+    if(mz&&free(x,z+mz/nP)){z+=mz/nP;moved+=Math.abs(mz/nP)}}
    touch=moved<Math.hypot(mx,mz)*.3;
    if(touch){slide=0;if(v>2.5){go(aRun,.15);aRun.timeScale=1}}
   }
@@ -2094,7 +2098,7 @@ window.GRAF={baixo:{sombra:256,longe:80,nit:.75,vest:1,menu:1.5,sombraEvery:4},m
 const FILTROS={normal:'',vivo:'saturate(1.5) contrast(1.08)',quente:'sepia(.35) saturate(1.4) hue-rotate(-12deg)',frio:'saturate(1.1) hue-rotate(14deg) brightness(1.03)'};
 const grafico=()=>{const q=GRAF[cfg.graf]||GRAF.alto;sun.castShadow=cfg.sombras;
  if(sun.shadow.mapSize.x!==q.sombra){sun.shadow.mapSize.set(q.sombra,q.sombra);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
- nitidez=Math.min(devicePixelRatio,q.nit);R.setPixelRatio(nitidez);R.domElement.style.filter=FILTROS[cfg.filtro]||'';
+ nitidez=Math.min(devicePixelRatio,q.nit);escala=1;qS=0;R.setPixelRatio(nitidez);R.domElement.style.filter=FILTROS[cfg.filtro]||'';
  S.fog=window.naIlha?new T.Fog(0xbcd3e8,Math.min(160,q.longe*.6),Math.min(700,q.longe)):q.longe<600?new T.Fog(0xbfe0f5,q.longe*.6,q.longe):null;C.far=q.longe;C.updateProjectionMatrix();R.shadowMap.needsUpdate=true};
 const HUD=[['s','Analógico'],['j','Pular'],['f','Atirar'],['z','Mira'],['r','Correr'],['e','Explosão'],['w','Armas']].filter(([i])=>$(i));
 const poe=i=>{const el=$(i),p=cfg.hud[i];el.style.translate=p?`${p.x*innerWidth}px ${p.y*innerHeight}px`:'';el.style.scale=(p?p.s:1)*cfg.hudTam;el.style.opacity=cfg.hudOp};
@@ -2876,7 +2880,7 @@ function posaQueda(abre,bal){if(abre<.3)return;hero.updateMatrixWorld(true);
   o.quaternion.copy(o.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(giro));o.updateWorldMatrix(false,true)};
  for(const[l,k]of[['Left',1],['Right',-1]]){const v=voo?Math.sin(voo.t*11+k*1.7)*.16:0,w=voo?Math.sin(voo.t*8-k*2)*.2:0;aponta(l+'Arm',l+'ForeArm',k,.35+bal+v,.25+w);aponta(l+'ForeArm',l+'Hand',k*.35,1,.35+v*1.5);
   aponta(l+'UpLeg',l+'Leg',k*.4,-1,-.2-bal+w);aponta(l+'Leg',l+'Foot',k*.25,-.55+v,-.85+w)}}
-function animaOndas(dt){ondas=ondas.filter(o=>{o.t+=dt;const k=o.t/o.dur;if(k>=1){S.remove(o.m);return false}o.m.scale.setScalar(.3+o.raio*k);o.m.material.opacity=1-k;return true})}
+function animaOndas(dt){ondas=ondas.filter(o=>{o.t+=dt;const k=o.t/o.dur;if(k>=1){S.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();return false}o.m.scale.setScalar(.3+o.raio*k);o.m.material.opacity=1-k;return true})}
 window.passoVoo=dt=>{animaOndas(dt);voo.t+=dt;let alvo,dist,alto;
  if(aviao){aviao.position.x+=voo.dx*34*dt;aviao.position.z+=voo.dz*34*dt}
  if(window.brFase==='aviao'){alvo=aviao.position;dist=40;alto=13;somVoo(.16,0);
@@ -2950,10 +2954,10 @@ function pulaJanela(){if(pulo||window.brFase!=='chao'||window.pausado)return;
 $('j').addEventListener('pointerdown',()=>window.naIlha&&pulaJanela());addEventListener('keydown',e=>{if(e.code==='Space'&&window.naIlha)pulaJanela()});
 function passoJanela(dt){if(!pulo)return;pulo.t+=dt/.55;const k=Math.min(1,pulo.t);
  x=pulo.x0+(pulo.x1-pulo.x0)*k;z=pulo.z0+(pulo.z1-pulo.z0)*k;py=pulo.y0+Math.sin(Math.PI*k)*1.25;vy=0;noChao=false;if(k>=1)pulo=null}
-window.entraIlha=()=>{criaIlha();window.naIlha=true;antes_={fog:S.fog,fundo:S.background,far:C.far};S.background=new T.Color(0xbcd3e8);S.fog=new T.Fog(0xbcd3e8,160,700);ambiente(true);C.far=800;R.setPixelRatio(nitidez);C.near=.5;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.camera.updateProjectionMatrix();C.updateProjectionMatrix();
+window.entraIlha=()=>{criaIlha();window.naIlha=true;antes_={fog:S.fog,fundo:S.background,far:C.far};S.background=new T.Color(0xbcd3e8);S.fog=new T.Fog(0xbcd3e8,160,700);ambiente(true);C.far=800;R.setPixelRatio(nitidez*escala);C.near=.5;Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.camera.updateProjectionMatrix();C.updateProjectionMatrix();
  const meu=Math.random()*ILHA.spawns.length|0,[sx,,sz]=ILHA.spawns[meu];renasce(ILHA.cx+sx,sz);$('m').style.visibility='hidden';
  desligaZona();window.brArmas=new Set();arsenal(window.brArmas);espalhaLoot();criaCoisas();entramBots(meu);window.brGraca=1e9;grupoLoot.visible=false;decola()};
-function saiIlha(){desligaZona();window.naIlha=false;S.fog=antes_.fog;S.background=antes_.fundo;C.far=antes_.far;C.updateProjectionMatrix();$('m').style.visibility='';ambiente(false);C.near=.25;Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24});sun.shadow.camera.updateProjectionMatrix();window.brArmas=null;S.remove(grupoLoot);avisoLoot.hidden=true;fimVoo();window.brFase=null;pulo=null;coisas.forEach(c=>S.remove(c.m));coisas=[];ondas.forEach(o=>S.remove(o.m));ondas=[];saemBots();renasce(0,22);arsenal(new Set([1,2,3]));equipar(3);window.abrirMenu()}
+function saiIlha(){desligaZona();window.naIlha=false;S.fog=antes_.fog;S.background=antes_.fundo;C.far=antes_.far;C.updateProjectionMatrix();$('m').style.visibility='';ambiente(false);C.near=.25;Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24});sun.shadow.camera.updateProjectionMatrix();window.brArmas=null;S.remove(grupoLoot);avisoLoot.hidden=true;fimVoo();window.brFase=null;pulo=null;coisas.forEach(c=>S.remove(c.m));coisas=[];ondas.forEach(o=>{S.remove(o.m);o.m.geometry.dispose();o.m.material.dispose()});ondas=[];saemBots();renasce(0,22);arsenal(new Set([1,2,3]));equipar(3);window.abrirMenu()}
 window.mapaBR=f=>f();window.saiIlha=saiIlha;
 // ===== ZONA ELÉTRICA =====
 // [segundos parada, segundos fechando, raio final, dano por segundo]
