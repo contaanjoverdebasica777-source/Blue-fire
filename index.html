@@ -340,8 +340,17 @@ progresso(5);</script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script><script>progresso(25)</script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script><script>progresso(29)</script>
 <script>(async()=>{try{
- let n=0;const baixa=async u=>{const r=await fetch(u);if(!r.ok)throw 0;const l=r.body.getReader(),partes=[];
-  for(;;){const{done,value}=await l.read();if(done)break;partes.push(value);n+=value.length;progresso(29+Math.round(41*Math.min(1,n/19095377)))}return new Blob(partes)};
+ // guarda os arquivos pesados no aparelho e só baixa de novo quando mudarem no servidor
+ let n=0;const conta=t=>{n+=t;progresso(29+Math.round(41*Math.min(1,n/19095377)))};
+ const baixa=async u=>{let c=null,velho=null,versao='',semRede=false;
+  try{c=await caches.open('bf-arquivos');velho=await c.match(u)}catch(e){}
+  try{const h=await fetch(u,{method:'HEAD',cache:'no-store'});if(h.ok)versao=h.headers.get('etag')||h.headers.get('last-modified')||''}catch(e){semRede=true}
+  if(velho&&(semRede||(versao&&velho.headers.get('x-versao')===versao))){const b=await velho.blob();conta(b.size);return b}
+  const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;const l=r.body.getReader(),partes=[];
+  for(;;){const{done,value}=await l.read();if(done)break;partes.push(value);conta(value.length)}
+  const b=new Blob(partes);
+  if(c&&versao)try{await c.put(u,new Response(b,{headers:{'x-versao':versao}}))}catch(e){}
+  return b};
  window.MODELOS=new Uint8Array(await(await baixa('/modelos.bin')).arrayBuffer());
  const codigo=await(await baixa('/jogo.js')).text();
  window.baixou=true;const t=document.createElement('script');t.textContent=codigo;document.body.append(t);

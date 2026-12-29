@@ -1720,6 +1720,28 @@ function passo4v4(dt){const P=partida;if(P.fase==='resultado')return;if(NET){if(
 function sair4v4(){desligaRede();limpaSocorro();barreiras.forEach(m=>S.remove(m));bots.forEach(esconde);bots.splice(0,bots.length,...treinoBots);partida=null;
  $('cs').hidden=$('csc').hidden=$('csl').hidden=$('csj').hidden=$('csm').hidden=$('csr').hidden=true;document.body.classList.remove('csh');$('bv').hidden=false;
  abates=0;$('uk').firstChild.textContent=0;protegido=4;renasce(0,22);arsenal(new Set([1,2,3]));equipar(3)}
+// ===== RETOMAR PARTIDA (se o celular fechar a página em segundo plano) =====
+{const CHAVE='bf_retoma',VALE=30*60*1000;let pendente=null,minha=false;
+try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s&&Date.now()-s.quando<VALE)pendente=s}catch(e){}
+const apaga=()=>{try{localStorage.removeItem(CHAVE)}catch(e){}};
+function guarda(){if(pendente)return;const P=partida;
+ // só contra bots: partida online não dá para reconstruir
+ if(!P||P.net||P.fase==='resultado'||Math.max(...P.placar)>=META){if(minha){apaga();minha=false}return}
+ try{localStorage.setItem(CHAVE,JSON.stringify({quando:Date.now(),rodada:P.rodada,fase:P.fase,placar:P.placar,moedas:P.moedas,tem:[...P.tem],eu:P.eu,inicio:P.inicio,abates,
+  bots:bots.map(b=>[b.k,b.d,b.dn])}));minha=true}catch(e){}}
+function retoma(){const s=pendente,botao=$('mn').querySelector('button[data-a="j"]');
+ $('mn4').click();botao.click();const P=partida;if(!P)return;
+ // a rodada interrompida recomeça; se ela já tinha acabado, vai para a próxima
+ const acabou=s.fase==='fim';
+ P.placar=s.placar;P.tem=new Set(s.tem);P.eu=s.eu;P.inicio=s.inicio;
+ P.rodada=s.rodada-(acabou?0:1);P.moedas=s.moedas-(!acabou&&s.rodada>1?POR_RODADA:0);
+ bots.forEach((b,i)=>{if(s.bots[i])[b.k,b.d,b.dn]=s.bots[i]});
+ abates=s.abates;$('uk').firstChild.textContent=abates;pendente=null;novaRodada();guarda()}
+const espera=setInterval(()=>{if(!pendente)return clearInterval(espera);
+ const l=$('lg');if($('bf')||$('tc')||(l&&!l.hidden)||$('mn').hidden)return;
+ clearInterval(espera);try{retoma()}catch(e){console.error('retoma',e)}pendente=null},500);
+setInterval(guarda,2000);
+addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});addEventListener('pagehide',guarda)}
 addEventListener('keydown',e=>{const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i>=0)equipar(i)});
 // ===== SONS (gerados no próprio jogo) =====
 let AC=null,saida=null,chiado=null,mudo=false,passoAc=0,ux=0,uz=22,arTempo=0,perna=0;
