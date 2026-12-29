@@ -1715,7 +1715,7 @@ const clock=new T.Clock(),g=$('m').getContext('2d'),cam=new T.Vector3(0,3,-5);
 R.setAnimationLoop(()=>{
  if(cfg.fps){const t=performance.now(),i=1000/cfg.fps;if(t<proxQuadro-2)return;proxQuadro=Math.max(proxQuadro+i,t)}
  const real=clock.getDelta(),dt=Math.min(real,.05);if(!pronto||(window.pausado&&!(partida&&partida.net&&partida.fase!=='resultado'))||(window.noLogin&&!vest))return;
- const qg_=GRAF[cfg.graf]||GRAF.alto;qF++;R.shadowMap.needsUpdate=qF<3||qF%qg_.sombraEvery===0||(vest&&qg_.sombraEvery<=1);if(window.naIlha&&CORTE.length)atualizaCorte();
+ const qg_=GRAF[cfg.graf]||GRAF.alto;qF++;R.shadowMap.needsUpdate=qF<3||qF%qg_.sombraEvery===0||(vest&&qg_.sombraEvery<=1);if(window.naIlha&&CORTE.length)window.atualizaCorte();
  if(vest){passoVest(dt);return}
  if(window.naIlha&&(window.brFase==='aviao'||window.brFase==='queda')){window.passoVoo(dt);return}
  // se o celular não der conta, baixa um pouco a nitidez
@@ -2036,7 +2036,7 @@ const tc2=document.createElement('div');tc2.hidden=true;
 try{const s=JSON.parse(localStorage.getItem('bluefire_config')||'{}');Object.assign(cfg,PADRAO,s,{hud:{...s.hud}});if(s.mudo){cfg.musica=cfg.efeitos=cfg.vozes=0;cfg.mudo=false}}catch(e){Object.assign(cfg,PADRAO,{hud:{}})}
 cfg.fps=cfg.fps===45?60:cfg.fps||120;
 const salva=()=>{try{localStorage.setItem('bluefire_config',JSON.stringify(cfg))}catch(e){}};
-const GRAF={baixo:{sombra:256,longe:80,nit:.75,vest:1,menu:1.5,sombraEvery:4},medio:{sombra:512,longe:140,nit:1,vest:1.5,menu:2,sombraEvery:2},alto:{sombra:1024,longe:600,nit:1.1,vest:2,menu:2.5,sombraEvery:2},ultra:{sombra:2048,longe:600,nit:2,vest:2.5,menu:3,sombraEvery:1}};
+window.GRAF={baixo:{sombra:256,longe:80,nit:.75,vest:1,menu:1.5,sombraEvery:4},medio:{sombra:512,longe:140,nit:1,vest:1.5,menu:2,sombraEvery:2},alto:{sombra:1024,longe:600,nit:1.1,vest:2,menu:2.5,sombraEvery:2},ultra:{sombra:2048,longe:600,nit:2,vest:2.5,menu:3,sombraEvery:1}};
 const FILTROS={normal:'',vivo:'saturate(1.5) contrast(1.08)',quente:'sepia(.35) saturate(1.4) hue-rotate(-12deg)',frio:'saturate(1.1) hue-rotate(14deg) brightness(1.03)'};
 const grafico=()=>{const q=GRAF[cfg.graf]||GRAF.alto;sun.castShadow=cfg.sombras;
  if(sun.shadow.mapSize.x!==q.sombra){sun.shadow.mapSize.set(q.sombra,q.sombra);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -2615,12 +2615,12 @@ function montaIlha(){const B=[],K=[],A=[];ILHA.loot=A;
  return B}
 let ilhaPronta=false,antes_=null;
 // ===== DESCARTE POR CAMPO DE VISÃO DO MAPA (só renderização local; colisão e sombra perto do jogador ficam intactas) =====
-const CORTE=[],CEL_CORTE=24,MARGEM_CORTE=30,RAIO_SOMBRA_CORTE=12;
+window.CORTE=[];const CEL_CORTE=24,MARGEM_CORTE=30,RAIO_SOMBRA_CORTE=12;
 const _frCorte=new T.Frustum(),_pvCorte=new T.Matrix4();
 function celulasCorte(l){const m={};for(const mx of l){const e=mx.elements,k=Math.floor(e[12]/CEL_CORTE)+','+Math.floor(e[14]/CEL_CORTE);(m[k]||(m[k]=[])).push(mx)}return Object.values(m)}
 function registraCelulaCorte(mesh,lst){let sx=0,sy=0,sz=0;for(const mx of lst){sx+=mx.elements[12];sy+=mx.elements[13];sz+=mx.elements[14]}const n=lst.length,c=new T.Vector3(sx/n,sy/n,sz/n);let r=0;for(const mx of lst){const e=mx.elements;const ext=Math.hypot(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))/2;const d=Math.hypot(e[12]-c.x,e[13]-c.y,e[14]-c.z)+ext;if(d>r)r=d}CORTE.push({m:mesh,c,r,esf:new T.Sphere(c,r+MARGEM_CORTE)})}
 function atualizaCorte(){C.updateMatrixWorld();_pvCorte.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);_frCorte.setFromProjectionMatrix(_pvCorte);const hx=hero.position.x,hz=hero.position.z;for(const k of CORTE){const perto=Math.hypot(k.c.x-hx,k.c.z-hz)<RAIO_SOMBRA_CORTE+k.r;k.m.visible=perto||_frCorte.intersectsSphere(k.esf)}}
-function criaIlha(){if(ilhaPronta)return;ilhaPronta=true;const n0=S.children.length;const OX=ILHA.cx,B=montaIlha(),M={},grupos={},cubo=new T.BoxGeometry(1,1,1),inv=new T.MeshBasicMaterial(),o=new T.Object3D(),col=[];
+window.atualizaCorte=atualizaCorte;function criaIlha(){if(ilhaPronta)return;ilhaPronta=true;const n0=S.children.length;const OX=ILHA.cx,B=montaIlha(),M={},grupos={},cubo=new T.BoxGeometry(1,1,1),inv=new T.MeshBasicMaterial(),o=new T.Object3D(),col=[];
  for(const [n,[cor,r,m]] of Object.entries(ILHA.mats))M[n]=n==='neon'||n==='janela'?new T.MeshBasicMaterial({color:cor}):new T.MeshStandardMaterial({color:cor,roughness:r,metalness:m});
  for(const b of B){const [m,w,h,d,x,y,z,rx,rz,s]=b;o.position.set(x+OX,y,z);o.rotation.set(rx,0,rz);o.scale.set(w,h,d);o.updateMatrix();if(m!=='oculto')(grupos[m]||(grupos[m]=[])).push(o.matrix.clone());
   if(s){const k=new T.Mesh(cubo,inv);k.matrixAutoUpdate=false;k.matrix.copy(o.matrix);k.matrixWorld.copy(o.matrix);col.push(k)}}
