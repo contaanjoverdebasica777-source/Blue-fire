@@ -355,6 +355,13 @@ progresso(5);</script>
  let codigo=await(await baixa('/jogo.js')).text();
 // correções aplicadas no carregamento (só mudam o que ainda não estiver corrigido)
 {const T=(a,b)=>{if(codigo.includes(a))codigo=codigo.split(a).join(b)};
+ T("const gira_cam=e=>{const sv=","var pitchAlvo=null;const gira_cam=e=>{pitchAlvo=null;const sv=");
+ T("camPitch=Math.max(-.55,Math.min(.45,camPitch-(e.clientY-ly)*.004*sv));","const qd_=window.brFase==='queda';camPitch=Math.max(qd_?-1.35:-.55,Math.min(qd_?.7:.45,camPitch-(e.clientY-ly)*.004*sv));");
+ T("C.position.set(alvo.x-Math.sin(camYaw)*dist,alvo.y+alto,alvo.z-Math.cos(camYaw)*dist);","const pit=window.brFase==='queda'?camPitch:0,cp_=Math.cos(pit),fx_=Math.sin(camYaw)*cp_,fy_=Math.sin(pit),fz_=Math.cos(camYaw)*cp_;C.position.set(alvo.x-fx_*dist,alvo.y+alto-fy_*dist,alvo.z-fz_*dist);");
+ T("C.lookAt(alvo.x,alvo.y,alvo.z);","const k_=window.brFase==='queda'?10:0;C.lookAt(alvo.x+fx_*k_,alvo.y+fy_*k_,alvo.z+fz_*k_);");
+ T("if(py<=0){pousa();return}","const gy_=solo(x,z,py+3);if(py<=gy_){py=gy_;pousa();return}");
+ T("fimVoo();window.brFase='chao';renasce(a,b);camYaw=dir=yaw=olhar_;","fimVoo();window.brFase='chao';renasce(a,b);camYaw=dir=yaw=olhar_;pitchAlvo=-.12;");
+ T("function olhar(dt){try{passoTreino()}catch(e){mostraErro(e.message,e.stack)}","function olhar(dt){try{passoTreino()}catch(e){mostraErro(e.message,e.stack)}\n if(pitchAlvo!==null){camPitch+=(pitchAlvo-camPitch)*(1-Math.exp(-5*dt));if(Math.abs(pitchAlvo-camPitch)<.002)pitchAlvo=null}");
  T("(function pulsa(t){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320);requestAnimationFrame(pulsa)})(0);","let pulsaQ=0;(function pulsa(t){if(!(pulsaQ++&1)){tempoPasse.value=t/1000%3600;if(neonPasse)neonPasse.emissiveIntensity=.85+.35*Math.sin(t/320)}requestAnimationFrame(pulsa)})(0);");
  T("var modo='treinamento',treino=null","var modo='treinamento',lootAberto=null,treino=null");
  T("let lootAberto=null","lootAberto=null");
@@ -364,7 +371,11 @@ progresso(5);</script>
  T("<button id=\"lun\" aria-label=\"Trocar luneta\" hidden>RD</button>","");
  T("<p><small>Ao mirar, toque no botão RD / 2x / 4x para trocar o zoom.</small></p>","");
  T("$('lun').onclick=()=>{luneta=(luneta+1)%3;$('lun').textContent=['RD','2x','4x'][luneta]};","");
- T("if(vest){passoVest(dt);return}","if(baldesMapa.length)for(const b of baldesMapa)b.visible=Math.hypot(b.userData.cx-x,b.userData.cz-z)<VISTA_MAPA;\n if(vest){passoVest(dt);return}");}
+ T("if(vest){passoVest(dt);return}","if(baldesMapa.length)for(const b of baldesMapa)b.visible=Math.hypot(b.userData.cx-x,b.userData.cz-z)<VISTA_MAPA;\n if(vest){passoVest(dt);return}");
+ T("if(baldesMapa.length)for(const b of baldesMapa)b.visible=Math.hypot(b.userData.cx-x,b.userData.cz-z)<VISTA_MAPA;\n if(vest){passoVest(dt);return}","if(vest){passoVest(dt);return}");
+ T("hy=Math.max(hy,Math.abs(y)+sy*.6)","hy=Math.max(hy,Math.abs(y)+sy)");
+ T("i.boundingSphere=new T.Sphere(new T.Vector3(cx,hy/2,cz),Math.hypot(hz,hy/2)+3);","i.boundingSphere=new T.Sphere(new T.Vector3(cx,hy/2,cz),Math.hypot(hz,hy)+6);");
+ }
  window.baixou=true;const t=document.createElement('script');t.textContent=codigo;document.body.append(t);
 }catch(e){falhou('a internet caiu. Feche e abra de novo.')}})();</script><script>// ===== ROLAGEM DAS LISTAS =====
 {let r=null,arrastou=0;
