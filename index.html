@@ -352,7 +352,13 @@ progresso(5);</script>
   if(c&&versao)try{await c.put(u,new Response(b,{headers:{'x-versao':versao}}))}catch(e){}
   return b};
  window.MODELOS=new Uint8Array(await(await baixa('/modelos.bin')).arrayBuffer());
- const codigo=await(await baixa('/jogo.js')).text();
+ let codigo=await(await baixa('/jogo.js')).text();
+// correções aplicadas no carregamento (não mexem no que já estiver certo)
+{const T=(a,b)=>{if(codigo.includes(a))codigo=codigo.split(a).join(b)};
+ T("var modo='treinamento',treino=null","var modo='treinamento',lootAberto=null,treino=null");
+ T("let lootAberto=null","lootAberto=null");
+ T("Math.max(.65,escala-.1):fps>Math.min(55,teto*.93)","Math.max(.5,escala-(fps<20?.15:.1)):fps>Math.min(55,teto*.93)");
+ T("if(Math.abs(qS)>=3){qS=0;escala=e;","if(Math.abs(qS)>=3||(fps<20&&e<escala)){qS=0;escala=e;");}
  window.baixou=true;const t=document.createElement('script');t.textContent=codigo;document.body.append(t);
 }catch(e){falhou('a internet caiu. Feche e abra de novo.')}})();</script><script>// ===== ROLAGEM DAS LISTAS =====
 {let r=null,arrastou=0;
